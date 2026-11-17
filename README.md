@@ -57,6 +57,9 @@ val word = ttml.spanAt(playerPositionMs)
   remain part of the line text.
 - Missing line ends derive from the next line; missing span ends derive from the
   next span or the line end.
+- Whitespace follows `xml:space`. With the default mode, whitespace runs are
+  collapsed and leading/trailing spaces of a line are removed; with
+  `xml:space="preserve"` the source text is kept as written.
 - `xml:lang` is inherited from ancestors and exposed on each line.
 - `head/metadata` title, description, copyright and `ttm:agent` declarations are
   exposed through `TtmlDocument.metadata`.

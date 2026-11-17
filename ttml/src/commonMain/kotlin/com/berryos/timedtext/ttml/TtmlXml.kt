@@ -25,7 +25,8 @@ private class TreeBuilder {
             when (reader.next()) {
                 EventType.START_ELEMENT -> startElement(reader)
                 EventType.END_ELEMENT -> current = current?.parent
-                EventType.TEXT, EventType.CDSECT -> current?.children?.add(XmlText(reader.text))
+                EventType.TEXT, EventType.CDSECT, EventType.IGNORABLE_WHITESPACE ->
+                    current?.children?.add(XmlText(reader.text))
                 else -> Unit
             }
         }
@@ -83,19 +84,6 @@ internal fun XmlElement.xmlId(): String? =
     attributes.firstOrNull {
         it.localName == ID && (it.namespaceUri == XML_NAMESPACE || it.namespaceUri.isEmpty())
     }?.value
-
-internal fun XmlElement.textContent(): String {
-    val text = StringBuilder()
-    children.forEach { child ->
-        when (child) {
-            is XmlText -> text.append(child.value)
-            is XmlElement -> {
-                if (child.localName == ELEMENT_BR) text.append('\n') else text.append(child.textContent())
-            }
-        }
-    }
-    return text.toString()
-}
 
 internal sealed interface XmlNode
 

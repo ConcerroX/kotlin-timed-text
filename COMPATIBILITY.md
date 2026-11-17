@@ -38,7 +38,7 @@ Reports are written to each module's `build/sample-report-*.txt`.
 | Lines with word spans | 11,360 |
 | Blank lines | 0 |
 | Lines containing a newline | 0 |
-| Lines with leading/trailing whitespace | 51 |
+| Lines with leading/trailing whitespace | 0 |
 | Lines without derived end | 0 |
 | Files using `xml:space` | 0 |
 | Files using `x-bg` / `x-roman` / `x-translation` | 166 |
@@ -46,9 +46,10 @@ Reports are written to each module's `build/sample-report-*.txt`.
 | Files with sidecar translations | 12 (1,105 tracks) |
 | Files with sidecar transliterations | 14 (562 tracks) |
 
-The sampled database is compact XML with no pretty-printing inside `<p>`, so
-whitespace pollution did not appear in this corpus. That does not remove the
-TTML1 whitespace requirement for general files.
+The parser now applies TTML1 `xml:space` handling: the default mode collapses
+whitespace runs and trims line edges, while `preserve` keeps the source text.
+The sampled database is compact XML with no pretty-printing inside `<p>` and no
+`xml:space`, so its metrics did not depend on this behavior.
 
 ### Role spans
 
@@ -113,9 +114,8 @@ Rejected or different from common implementations:
    translations/transliterations are linked by `itunes:key` behind
    `TtmlParseOptions(appleExtensions = true)`. Remaining Apple work:
    `itunes:timing` and `itunes:song-part`.
-2. **TTML1 whitespace**: `xml:space` handling and pretty-printed documents.
+2. **Deferred TTML1 items**: nested timed spans, frames/ticks and `ttp:*`
+   parameters, interval semantics, syncbase.
 3. **LRC tolerance**: decide whether whitespace inside tags and 3-digit seconds
    are worth supporting. They are de facto variants, not part of the written
    standard.
-4. **Deferred TTML1 items**: nested timed spans, frames/ticks and `ttp:*`
-   parameters, interval semantics, syncbase.

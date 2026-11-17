@@ -320,6 +320,39 @@ class TtmlParserTest {
     }
 
     @Test
+    fun normalizesWhitespaceByDefault() {
+        val line = parseBody("<p begin=\"0s\" end=\"1s\">  one   two  </p>").lines.single()
+
+        assertEquals("one two", line.text)
+    }
+
+    @Test
+    fun normalizesPrettyPrintedSpans() {
+        val line = parseBody(
+            """
+            <p begin="0s" end="2s">
+              <span begin="0s" end="1s">Hello</span>
+              <span begin="1s" end="2s">world</span>
+            </p>
+            """.trimIndent(),
+        ).lines.single()
+
+        assertEquals("Hello world", line.text)
+        assertEquals(listOf("Hello", "world"), line.spans.map { it.text })
+    }
+
+    @Test
+    fun preservesWhitespaceWhenRequested() {
+        val document = TtmlDocument.parse(
+            "<tt xmlns=\"$TTML_NAMESPACE\"><body xml:space=\"preserve\"><div>" +
+                "<p begin=\"0s\" end=\"1s\">  one   two  </p>" +
+                "</div></body></tt>",
+        )
+
+        assertEquals("  one   two  ", document.lines.single().text)
+    }
+
+    @Test
     fun rejectsNonTtmlRoot() {
         assertFailsWith<TtmlParseException> { TtmlDocument.parse("<foo/>") }
     }
