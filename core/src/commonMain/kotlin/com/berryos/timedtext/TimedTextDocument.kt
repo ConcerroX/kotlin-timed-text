@@ -50,6 +50,9 @@ public data class TimedTextDocument(
  *
  * [attributes] holds format-specific attributes that are not otherwise modeled,
  * keyed by their qualified name. LRC leaves this empty.
+ *
+ * [role] and [agentId] carry the TTML `ttm:role` and `ttm:agent` values when
+ * present. Other formats leave them null.
  */
 public data class TimedTextLine(
     public val beginMs: Long,
@@ -58,6 +61,8 @@ public data class TimedTextLine(
     public val spans: List<TimedTextSpan> = emptyList(),
     public val language: String? = null,
     public val attributes: Map<String, String> = emptyMap(),
+    public val role: String? = null,
+    public val agentId: String? = null,
 ) {
     /**
      * Returns the last span whose [TimedTextSpan.beginMs] is at or before [timeMs],
@@ -90,10 +95,15 @@ public data class TimedTextLine(
  *
  * [attributes] holds format-specific attributes that are not otherwise modeled,
  * keyed by their qualified name. LRC leaves this empty.
+ *
+ * [role] and [agentId] carry the TTML `ttm:role` and `ttm:agent` values when
+ * present. Other formats leave them null.
  */
 public data class TimedTextSpan(
     public val beginMs: Long,
     public val endMs: Long? = null,
     public val text: String,
     public val attributes: Map<String, String> = emptyMap(),
+    public val role: String? = null,
+    public val agentId: String? = null,
 )

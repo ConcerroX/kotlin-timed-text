@@ -35,7 +35,7 @@ Reports are written to each module's `build/sample-report-*.txt`.
 | Parsed without exception | 219 |
 | Failed | 0 |
 | Lines | 11,986 |
-| Lines with word spans | 10,365 |
+| Lines with word spans | 11,360 |
 | Blank lines | 0 |
 | Lines containing a newline | 0 |
 | Lines with leading/trailing whitespace | 51 |
@@ -47,17 +47,19 @@ The sampled database is compact XML with no pretty-printing inside `<p>`, so
 whitespace pollution did not appear in this corpus. That does not remove the
 TTML1 whitespace requirement for general files.
 
-### Open issue: unmodeled role spans
+### Role spans
 
-`ttm:role` is a W3C TTML1 metadata attribute. The values `x-translation`,
-`x-roman` and `x-bg` are not W3C-defined values; they are private Apple Music
-lyric extensions (the `x-` prefix marks experimental/private values), observed
-in Apple Music TTML files and codified by the AMLL TTML specification. They are
-outside the W3C TTML1 subset implemented by this module.
+`ttm:role` and `ttm:agent` are W3C TTML1 metadata attributes and are now modeled
+as `role` and `agentId` on lines and spans. This includes untimed role spans:
+they become spans that inherit the line start time, so the role is no longer
+lost. The values `x-translation`, `x-roman` and `x-bg` are not W3C-defined; they
+are private Apple Music lyric extensions (the `x-` prefix marks
+experimental/private values), observed in Apple Music TTML files and codified by
+the AMLL TTML specification.
 
-Untimed spans carrying those roles are not modeled. Because they have no
-timing, they are treated as ordinary inline text and merged into the line text.
-Their attributes are not added to any span's attribute bag. Synthetic example:
+Apple-specific semantics are still not implemented. An untimed translation or
+background span is stored as a role-carrying span but its text also remains part
+of the main line text. Synthetic example:
 
 ```xml
 <p begin="0s" end="2s">
@@ -66,11 +68,9 @@ Their attributes are not added to any span's attribute bag. Synthetic example:
 </p>
 ```
 
-Currently produces line text `Maintranslated`, although the source remains
-available through `TtmlDocument.source`.
-
-This is the highest-priority gap: translation and background-vocal text should
-either be modeled or excluded from the main line text and preserved as raw data.
+Currently produces line text `Maintranslated` with a span whose role is
+`x-translation`. Optional Apple support should later separate these tracks from
+the main lyric text and handle the `iTunesMetadata` sidecar translations.
 
 ## LRC results
 
@@ -102,11 +102,13 @@ Rejected or different from common implementations:
 
 ## Suggested order
 
-1. **TTML role spans**: model `ttm:role` or at least keep untimed role spans out
-   of the main line text and expose them as raw data.
+1. **Optional Apple role semantics**: separate `x-translation`, `x-roman` and
+   `x-bg` content from the main line text and read the `iTunesMetadata` sidecar
+   translations. The standard `ttm` metadata, agents and roles are already
+   modeled.
 2. **TTML1 whitespace**: `xml:space` handling and pretty-printed documents.
 3. **LRC tolerance**: decide whether whitespace inside tags and 3-digit seconds
    are worth supporting. They are de facto variants, not part of the written
    standard.
 4. **Deferred TTML1 items**: nested timed spans, frames/ticks and `ttp:*`
-   parameters, interval semantics, metadata, syncbase.
+   parameters, interval semantics, syncbase.

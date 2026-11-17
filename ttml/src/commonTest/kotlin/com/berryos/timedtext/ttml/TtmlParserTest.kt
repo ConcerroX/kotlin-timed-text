@@ -190,13 +190,74 @@ class TtmlParserTest {
         val line = document.lines.single()
         assertEquals("s1", line.attributes["style"])
         assertEquals("r1", line.attributes["region"])
-        assertEquals("v1", line.attributes["ttm:agent"])
+        assertEquals("v1", line.agentId)
+        assertFalse("ttm:agent" in line.attributes)
         assertFalse("begin" in line.attributes)
         assertFalse("xml:lang" in line.attributes)
 
         val span = line.spans.single()
         assertEquals("red", span.attributes["tts:color"])
-        assertEquals("x-translation", span.attributes["ttm:role"])
+        assertEquals("x-translation", span.role)
+        assertFalse("ttm:role" in span.attributes)
+        assertEquals("zh", span.attributes["xml:lang"])
+    }
+
+    @Test
+    fun parsesTtmlMetadataAndAgents() {
+        val source = """
+            <tt xmlns="$TTML_NAMESPACE" xmlns:ttm="$TTM_NAMESPACE" xml:lang="en">
+              <head>
+                <metadata>
+                  <ttm:title>Song Title</ttm:title>
+                  <ttm:desc>Description</ttm:desc>
+                  <ttm:copyright>Copyright</ttm:copyright>
+                  <ttm:agent type="person" xml:id="v1">
+                    <ttm:name type="full">Alice</ttm:name>
+                  </ttm:agent>
+                  <ttm:agent type="group" xml:id="v1000">
+                    <ttm:name>Choir</ttm:name>
+                  </ttm:agent>
+                </metadata>
+              </head>
+              <body>
+                <div>
+                  <p begin="0s" end="1s" ttm:agent="v1" ttm:role="dialog">Line</p>
+                </div>
+              </body>
+            </tt>
+        """.trimIndent()
+
+        val document = TtmlDocument.parse(source)
+
+        assertEquals("Song Title", document.metadata.title)
+        assertEquals("Description", document.metadata.description)
+        assertEquals("Copyright", document.metadata.copyright)
+        assertEquals(2, document.metadata.agents.size)
+        assertEquals("v1", document.metadata.agents[0].id)
+        assertEquals("person", document.metadata.agents[0].type)
+        assertEquals(listOf("Alice"), document.metadata.agents[0].names)
+        assertEquals("v1000", document.metadata.agents[1].id)
+        assertEquals(listOf("Choir"), document.metadata.agents[1].names)
+
+        val line = document.lines.single()
+        assertEquals("v1", line.agentId)
+        assertEquals("dialog", line.role)
+    }
+
+    @Test
+    fun createsSpansForUntimedRoleSpans() {
+        val line = parseBody(
+            "<p begin=\"1s\" end=\"3s\">" +
+                "<span ttm:role=\"x-translation\" xml:lang=\"zh\">translated</span>" +
+                "</p>",
+        ).lines.single()
+
+        assertEquals("translated", line.text)
+        val span = line.spans.single()
+        assertEquals(1_000L, span.beginMs)
+        assertEquals(3_000L, span.endMs)
+        assertEquals("translated", span.text)
+        assertEquals("x-translation", span.role)
         assertEquals("zh", span.attributes["xml:lang"])
     }
 
@@ -211,10 +272,11 @@ class TtmlParserTest {
     }
 
     private fun parseBody(body: String): TtmlDocument = TtmlDocument.parse(
-        "<tt xmlns=\"$TTML_NAMESPACE\"><body><div>$body</div></body></tt>",
+        "<tt xmlns=\"$TTML_NAMESPACE\" xmlns:ttm=\"$TTM_NAMESPACE\"><body><div>$body</div></body></tt>",
     )
 
     private companion object {
         const val TTML_NAMESPACE = "http://www.w3.org/ns/ttml"
+        const val TTM_NAMESPACE = "http://www.w3.org/ns/ttml#metadata"
     }
 }

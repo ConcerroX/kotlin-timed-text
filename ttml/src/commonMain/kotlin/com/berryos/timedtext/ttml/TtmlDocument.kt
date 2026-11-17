@@ -24,6 +24,8 @@ public data class TtmlDocument(
     public val source: String = "",
     /** Unmodeled attributes on the `tt` root, keyed by qualified name. */
     public val rootAttributes: Map<String, String> = emptyMap(),
+    /** W3C TTML1 metadata from `head/metadata`. */
+    public val metadata: TtmlMetadata = TtmlMetadata(),
 ) {
     /** Timed lines, sorted by [TimedTextLine.beginMs]. */
     public val lines: List<TimedTextLine> get() = document.lines
@@ -47,3 +49,23 @@ public data class TtmlDocument(
 
 /** Thrown when TTML input cannot be parsed. */
 public class TtmlParseException(message: String, cause: Throwable? = null) : Exception(message, cause)
+
+/**
+ * W3C TTML1 metadata from the `head/metadata` element.
+ *
+ * Repeated values keep their document order; only the first title, description
+ * and copyright are exposed as single values.
+ */
+public data class TtmlMetadata(
+    public val title: String? = null,
+    public val description: String? = null,
+    public val copyright: String? = null,
+    public val agents: List<TtmlAgent> = emptyList(),
+)
+
+/** A `ttm:agent` declaration referenced by `ttm:agent` on content. */
+public data class TtmlAgent(
+    public val id: String,
+    public val type: String? = null,
+    public val names: List<String> = emptyList(),
+)

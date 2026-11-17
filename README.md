@@ -58,14 +58,20 @@ val word = ttml.spanAt(playerPositionMs)
 - Missing line ends derive from the next line; missing span ends derive from the
   next span or the line end.
 - `xml:lang` is inherited from ancestors and exposed on each line.
+- `head/metadata` title, description, copyright and `ttm:agent` declarations are
+  exposed through `TtmlDocument.metadata`.
+- `ttm:role` and `ttm:agent` are mapped to `role` and `agentId` on lines and
+  spans. An untimed span carrying either is kept as a span with the line start
+  time, so its role is not lost.
 - Unmodeled data is preserved as raw data: `TtmlDocument.source` keeps the
   original XML, `TtmlDocument.rootAttributes` holds unmodeled root attributes,
   and lines and spans expose their remaining attributes through `attributes`,
-  keyed by qualified name (`style`, `region`, `tts:color`, `ttm:role`, ...).
+  keyed by qualified name (`style`, `region`, `tts:color`, ...).
 - Styling (`tts:*`), regions and layout, TTML profiles, animations, frames and
-  ticks timing, and application-specific extensions (Apple `itunes:*`, AMLL
-  roles, sidecar translations) are not interpreted; they remain available
-  through the source and attribute bags.
+  ticks timing, and application-specific extensions (Apple `itunes:*`, Apple
+  `x-*` role semantics, sidecar translations) are not interpreted; they remain
+  available through the source and attribute bags. Apple's `x-translation`,
+  `x-roman` and `x-bg` values are stored as ordinary `role` strings for now.
 - Malformed XML or a missing `tt` root throws `TtmlParseException`.
 
 ## Prior art

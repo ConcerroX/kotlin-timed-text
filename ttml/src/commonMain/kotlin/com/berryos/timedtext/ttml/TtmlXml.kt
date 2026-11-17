@@ -34,7 +34,7 @@ private class TreeBuilder {
 
     private fun startElement(reader: XmlReader) {
         val parent = current
-        val element = XmlElement(reader.localName, readAttributes(reader), parent)
+        val element = XmlElement(reader.namespaceURI, reader.localName, readAttributes(reader), parent)
         if (parent == null) {
             if (root == null) root = element
         } else {
@@ -72,11 +72,37 @@ internal fun XmlAttribute.isXmlLanguage(): Boolean =
 
 internal fun XmlElement.timeAttribute(name: String): Long? = attribute(name)?.let(::parseTtmlTime)
 
+internal fun XmlElement.ttmAttribute(localName: String): String? =
+    attributes.firstOrNull {
+        it.localName == localName && it.namespaceUri == TTM_NAMESPACE
+    }?.value ?: attributes.firstOrNull {
+        it.localName == localName && it.namespaceUri.isEmpty()
+    }?.value
+
+internal fun XmlElement.xmlId(): String? =
+    attributes.firstOrNull {
+        it.localName == ID && (it.namespaceUri == XML_NAMESPACE || it.namespaceUri.isEmpty())
+    }?.value
+
+internal fun XmlElement.textContent(): String {
+    val text = StringBuilder()
+    children.forEach { child ->
+        when (child) {
+            is XmlText -> text.append(child.value)
+            is XmlElement -> {
+                if (child.localName == ELEMENT_BR) text.append('\n') else text.append(child.textContent())
+            }
+        }
+    }
+    return text.toString()
+}
+
 internal sealed interface XmlNode
 
 internal class XmlText(val value: String) : XmlNode
 
 internal class XmlElement(
+    val namespaceUri: String,
     val localName: String,
     val attributes: List<XmlAttribute>,
     val parent: XmlElement?,
@@ -94,5 +120,8 @@ internal class XmlAttribute(
 }
 
 internal const val TTML_NAMESPACE = "http://www.w3.org/ns/ttml"
+internal const val TTM_NAMESPACE = "http://www.w3.org/ns/ttml#metadata"
 internal const val XML_NAMESPACE = "http://www.w3.org/XML/1998/namespace"
 internal const val LANG = "lang"
+internal const val ID = "id"
+internal const val ELEMENT_BR = "br"

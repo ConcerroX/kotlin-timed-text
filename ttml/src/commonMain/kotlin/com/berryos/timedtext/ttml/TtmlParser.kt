@@ -18,6 +18,7 @@ internal fun parseTtml(text: String): TtmlDocument {
         language = language,
         source = text,
         rootAttributes = root.sourceAttributes(excludeLanguage = true),
+        metadata = parseMetadata(root),
     )
 }
 
@@ -46,7 +47,16 @@ private fun XmlElement.buildLine(beginMs: Long, endMs: Long?, language: String?)
     val text = StringBuilder()
     val spans = ArrayList<TimedTextSpan>()
     appendContent(text, spans, beginMs)
-    return LineDraft(beginMs, endMs, text.toString(), spans, language, sourceAttributes(excludeLanguage = true))
+    return LineDraft(
+        beginMs = beginMs,
+        endMs = endMs,
+        text = text.toString(),
+        spans = spans,
+        language = language,
+        role = ttmAttribute(ATTRIBUTE_ROLE),
+        agentId = ttmAttribute(ATTRIBUTE_AGENT),
+        attributes = sourceAttributes(excludeLanguage = true),
+    )
 }
 
 private fun XmlElement.appendContent(
@@ -82,7 +92,10 @@ private fun XmlElement.appendSpan(
     val explicitBegin = timeAttribute(ATTRIBUTE_BEGIN)
     val explicitEnd = timeAttribute(ATTRIBUTE_END)
     val duration = timeAttribute(ATTRIBUTE_DUR)
-    if (explicitBegin == null && explicitEnd == null && duration == null) {
+    val role = ttmAttribute(ATTRIBUTE_ROLE)
+    val agentId = ttmAttribute(ATTRIBUTE_AGENT)
+    val hasTiming = explicitBegin != null || explicitEnd != null || duration != null
+    if (!hasTiming && role == null && agentId == null) {
         appendContent(text, spans, lineBeginMs)
         return
     }
@@ -96,20 +109,9 @@ private fun XmlElement.appendSpan(
         endMs = spanEnd,
         text = content,
         attributes = sourceAttributes(excludeLanguage = false),
+        role = role,
+        agentId = agentId,
     )
-}
-
-private fun XmlElement.textContent(): String {
-    val text = StringBuilder()
-    children.forEach { child ->
-        when (child) {
-            is XmlText -> text.append(child.value)
-            is XmlElement -> {
-                if (child.localName == ELEMENT_BR) text.append('\n') else text.append(child.textContent())
-            }
-        }
-    }
-    return text.toString()
 }
 
 private fun resolveLines(drafts: List<LineDraft>): List<TimedTextLine> {
@@ -126,14 +128,22 @@ private fun resolveLines(drafts: List<LineDraft>): List<TimedTextLine> {
             spans = spans,
             language = draft.language,
             attributes = draft.attributes,
+            role = draft.role,
+            agentId = draft.agentId,
         )
     }
 }
 
 private fun XmlElement.sourceAttributes(excludeLanguage: Boolean): Map<String, String> =
     attributes.filterNot { attribute ->
-        attribute.localName in TIMING_ATTRIBUTES || (excludeLanguage && attribute.isXmlLanguage())
+        attribute.localName in TIMING_ATTRIBUTES ||
+            attribute.isTtmlMetadataAttribute() ||
+            (excludeLanguage && attribute.isXmlLanguage())
     }.associate { it.qualifiedName to it.value }
+
+private fun XmlAttribute.isTtmlMetadataAttribute(): Boolean =
+    (localName == ATTRIBUTE_ROLE || localName == ATTRIBUTE_AGENT) &&
+        (namespaceUri == TTM_NAMESPACE || namespaceUri.isEmpty())
 
 private class LineDraft(
     val beginMs: Long,
@@ -141,6 +151,8 @@ private class LineDraft(
     val text: String,
     val spans: List<TimedTextSpan>,
     val language: String?,
+    val role: String?,
+    val agentId: String?,
     val attributes: Map<String, String>,
 )
 
@@ -149,7 +161,8 @@ private val TIMING_ATTRIBUTES = setOf(ATTRIBUTE_BEGIN, ATTRIBUTE_END, ATTRIBUTE_
 private const val ELEMENT_TT = "tt"
 private const val ELEMENT_P = "p"
 private const val ELEMENT_SPAN = "span"
-private const val ELEMENT_BR = "br"
 private const val ATTRIBUTE_BEGIN = "begin"
 private const val ATTRIBUTE_END = "end"
 private const val ATTRIBUTE_DUR = "dur"
+private const val ATTRIBUTE_ROLE = "role"
+private const val ATTRIBUTE_AGENT = "agent"
