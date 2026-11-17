@@ -63,17 +63,20 @@ class TtmlSampleReportTest {
             linesWithoutEnd += document.lines.count { it.endMs == null }
 
             val apple = TtmlDocument.parse(source, TtmlParseOptions(appleExtensions = true))
-            if (apple.translations.isNotEmpty()) {
+            val appleExtensions = apple.apple
+            val translations = appleExtensions?.translations.orEmpty()
+            val transliterations = appleExtensions?.transliterations.orEmpty()
+            if (translations.isNotEmpty()) {
                 documentsWithTranslations++
-                translationTracks += apple.translations.values.sumOf { it.size }
+                translationTracks += translations.values.sumOf { it.size }
             }
-            if (apple.transliterations.isNotEmpty()) {
+            if (transliterations.isNotEmpty()) {
                 documentsWithTransliterations++
-                transliterationTracks += apple.transliterations.values.sumOf { it.size }
+                transliterationTracks += transliterations.values.sumOf { it.size }
             }
             linesWithId += apple.lines.count { it.id != null }
-            if (apple.timingMode != null) documentsWithTimingMode++
-            linesWithSongPart += apple.lines.count { it.songPart != null }
+            if (appleExtensions?.timingMode != null) documentsWithTimingMode++
+            linesWithSongPart += apple.lines.count { it.extensions.apple?.songPart != null }
         }
 
         val report = buildString {

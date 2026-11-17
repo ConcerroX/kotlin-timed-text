@@ -31,7 +31,7 @@ class LrcParserTest {
         assertNull(document.lines[0].role)
         assertNull(document.lines[0].agentId)
         assertNull(document.lines[0].id)
-        assertNull(document.lines[0].songPart)
+        assertNull(document.lines[0].extensions.apple)
         assertEquals(2_500L, document.lines[1].beginMs)
         assertNull(document.lines[1].endMs)
     }

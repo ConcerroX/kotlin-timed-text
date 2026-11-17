@@ -1,7 +1,9 @@
 package com.berryos.timedtext.ttml
 
+import com.berryos.timedtext.AppleLineExtensions
 import com.berryos.timedtext.TimedTextDocument
 import com.berryos.timedtext.TimedTextLine
+import com.berryos.timedtext.TimedTextLineExtensions
 import com.berryos.timedtext.TimedTextSpan
 
 internal fun parseTtml(text: String, options: TtmlParseOptions): TtmlDocument {
@@ -15,7 +17,16 @@ internal fun parseTtml(text: String, options: TtmlParseOptions): TtmlDocument {
     val context = ParseContext(options.appleExtensions, TtmlTimingResolver(root, timing))
     val drafts = ArrayList<LineDraft>()
     root.collectContainerLines(language, false, null, context, drafts)
-    val sidecar = if (options.appleExtensions) parseAppleSidecar(root) else AppleSidecar(emptyMap(), emptyMap())
+    val apple = if (options.appleExtensions) {
+        val sidecar = parseAppleSidecar(root)
+        TtmlAppleExtensions(
+            timingMode = root.itunesAttribute(ATTRIBUTE_ITUNES_TIMING),
+            translations = sidecar.translations,
+            transliterations = sidecar.transliterations,
+        )
+    } else {
+        null
+    }
 
     return TtmlDocument(
         document = TimedTextDocument(resolveLines(drafts)),
@@ -26,9 +37,7 @@ internal fun parseTtml(text: String, options: TtmlParseOptions): TtmlDocument {
             excludeApple = options.appleExtensions,
         ),
         metadata = parseMetadata(root),
-        translations = sidecar.translations,
-        transliterations = sidecar.transliterations,
-        timingMode = if (options.appleExtensions) root.itunesAttribute(ATTRIBUTE_ITUNES_TIMING) else null,
+        apple = apple,
     )
 }
 
@@ -194,7 +203,9 @@ private fun resolveLines(drafts: List<LineDraft>): List<TimedTextLine> {
             role = draft.role,
             agentId = draft.agentId,
             id = draft.id,
-            songPart = draft.songPart,
+            extensions = draft.songPart?.let { songPart ->
+                TimedTextLineExtensions(apple = AppleLineExtensions(songPart = songPart))
+            } ?: TimedTextLineExtensions(),
         )
     }
 }

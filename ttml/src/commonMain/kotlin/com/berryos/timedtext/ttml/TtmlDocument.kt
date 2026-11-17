@@ -27,20 +27,10 @@ public data class TtmlDocument(
     /** W3C TTML1 metadata from `head/metadata`. */
     public val metadata: TtmlMetadata = TtmlMetadata(),
     /**
-     * Apple `iTunesMetadata` translations keyed by line id (`itunes:key`).
-     * Empty unless [TtmlParseOptions.appleExtensions] is enabled.
+     * Apple Music extensions parsed when [TtmlParseOptions.appleExtensions] is
+     * enabled. Null otherwise.
      */
-    public val translations: Map<String, List<TtmlTextTrack>> = emptyMap(),
-    /**
-     * Apple `iTunesMetadata` transliterations keyed by line id (`itunes:key`).
-     * Empty unless [TtmlParseOptions.appleExtensions] is enabled.
-     */
-    public val transliterations: Map<String, List<TtmlTextTrack>> = emptyMap(),
-    /**
-     * Apple `itunes:timing` value (`Word` or `Line`), when
-     * [TtmlParseOptions.appleExtensions] is enabled.
-     */
-    public val timingMode: String? = null,
+    public val apple: TtmlAppleExtensions? = null,
 ) {
     /** Timed lines, sorted by [TimedTextLine.beginMs]. */
     public val lines: List<TimedTextLine> get() = document.lines

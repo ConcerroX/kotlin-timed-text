@@ -307,16 +307,15 @@ class TtmlParserTest {
 
         val plain = TtmlDocument.parse(source)
         assertEquals("L1", plain.lines.single().id)
-        assertTrue(plain.translations.isEmpty())
-        assertTrue(plain.transliterations.isEmpty())
+        assertNull(plain.apple)
 
         val apple = TtmlDocument.parse(source, TtmlParseOptions(appleExtensions = true))
         val line = apple.lines.single()
 
         assertEquals("L1", line.id)
         assertFalse("itunes:key" in line.attributes)
-        assertEquals(listOf(TtmlTextTrack("zh-CN", "translated")), apple.translations["L1"])
-        assertEquals(listOf(TtmlTextTrack("ja-Latn", "romaji")), apple.transliterations["L1"])
+        assertEquals(listOf(TtmlTextTrack("zh-CN", "translated")), apple.apple?.translations?.get("L1"))
+        assertEquals(listOf(TtmlTextTrack("ja-Latn", "romaji")), apple.apple?.transliterations?.get("L1"))
     }
 
     @Test
@@ -539,13 +538,13 @@ class TtmlParserTest {
         """.trimIndent()
 
         val plain = TtmlDocument.parse(source)
-        assertNull(plain.timingMode)
-        assertTrue(plain.lines.all { it.songPart == null })
+        assertNull(plain.apple?.timingMode)
+        assertTrue(plain.lines.all { it.extensions.apple == null })
         assertEquals("Word", plain.rootAttributes["itunes:timing"])
 
         val apple = TtmlDocument.parse(source, TtmlParseOptions(appleExtensions = true))
-        assertEquals("Word", apple.timingMode)
-        assertEquals(listOf("Chorus", "Verse"), apple.lines.map { it.songPart })
+        assertEquals("Word", apple.apple?.timingMode)
+        assertEquals(listOf("Chorus", "Verse"), apple.lines.map { it.extensions.apple?.songPart })
         assertFalse("itunes:timing" in apple.rootAttributes)
     }
 
