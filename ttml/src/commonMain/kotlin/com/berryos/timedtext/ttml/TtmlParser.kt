@@ -60,7 +60,16 @@ private fun XmlElement.buildLine(
 ): LineDraft {
     val text = StringBuilder()
     val spans = ArrayList<TimedTextSpan>()
-    appendContent(text, spans, beginMs, spacePreserve, context)
+    val role = ttmAttribute(ATTRIBUTE_ROLE)
+    val agentId = ttmAttribute(ATTRIBUTE_AGENT)
+    appendContent(
+        text = text,
+        spans = spans,
+        lineBeginMs = beginMs,
+        spacePreserve = spacePreserve,
+        context = context,
+        inherited = SpanContext(role = role, agentId = agentId),
+    )
     val rawText = text.toString()
     return LineDraft(
         beginMs = beginMs,
@@ -68,8 +77,8 @@ private fun XmlElement.buildLine(
         text = if (spacePreserve) rawText else rawText.replace(MULTIPLE_SPACES, " ").trim(' '),
         spans = spans,
         language = language,
-        role = ttmAttribute(ATTRIBUTE_ROLE),
-        agentId = ttmAttribute(ATTRIBUTE_AGENT),
+        role = role,
+        agentId = agentId,
         id = itunesAttribute(ATTRIBUTE_ITUNES_KEY) ?: xmlId(),
         attributes = sourceAttributes(excludeLanguage = true, excludeIdentifiers = true),
     )
@@ -81,13 +90,14 @@ private fun XmlElement.appendContent(
     lineBeginMs: Long,
     spacePreserve: Boolean,
     context: ParseContext,
+    inherited: SpanContext,
 ) {
     children.forEach { child ->
         when (child) {
-            is XmlText -> text.appendTextValue(child.value, spacePreserve)
+            is XmlText -> if (!inherited.auxiliary) text.appendTextValue(child.value, spacePreserve)
             is XmlElement -> {
                 val childPreserve = child.xmlSpacePreserve() ?: spacePreserve
-                child.appendElement(text, spans, lineBeginMs, childPreserve, context)
+                child.appendElement(text, spans, lineBeginMs, childPreserve, context, inherited)
             }
         }
     }
@@ -99,11 +109,12 @@ private fun XmlElement.appendElement(
     lineBeginMs: Long,
     spacePreserve: Boolean,
     context: ParseContext,
+    inherited: SpanContext,
 ) {
     when (localName) {
-        ELEMENT_BR -> text.append('\n')
-        ELEMENT_SPAN -> appendSpan(text, spans, lineBeginMs, spacePreserve, context)
-        else -> appendContent(text, spans, lineBeginMs, spacePreserve, context)
+        ELEMENT_BR -> if (!inherited.auxiliary) text.append('\n')
+        ELEMENT_SPAN -> appendSpan(text, spans, lineBeginMs, spacePreserve, context, inherited)
+        else -> appendContent(text, spans, lineBeginMs, spacePreserve, context, inherited)
     }
 }
 
@@ -113,31 +124,37 @@ private fun XmlElement.appendSpan(
     lineBeginMs: Long,
     spacePreserve: Boolean,
     context: ParseContext,
+    inherited: SpanContext,
 ) {
-    val explicitBegin = timeAttribute(ATTRIBUTE_BEGIN, context.timing)
-    val explicitEnd = timeAttribute(ATTRIBUTE_END, context.timing)
-    val duration = timeAttribute(ATTRIBUTE_DUR, context.timing)
-    val role = ttmAttribute(ATTRIBUTE_ROLE)
-    val agentId = ttmAttribute(ATTRIBUTE_AGENT)
-    val hasTiming = explicitBegin != null || explicitEnd != null || duration != null
-    if (!hasTiming && role == null && agentId == null) {
-        appendContent(text, spans, lineBeginMs, spacePreserve, context)
+    if (!hasOwnTiming(context) && !hasSpanMetadata()) {
+        appendContent(text, spans, lineBeginMs, spacePreserve, context, inherited)
         return
     }
 
-    val spanBegin = explicitBegin ?: lineBeginMs
-    val spanEnd = explicitEnd ?: duration?.let { spanBegin + it }
-    val content = textContent(spacePreserve)
-    if (!context.appleExtensions || role !in APPLE_AUXILIARY_ROLES) {
-        text.appendTextValue(content, spacePreserve)
+    val span = resolveSpanContext(context, inherited, lineBeginMs)
+    if (hasStructuredDescendant(context)) {
+        appendContent(text, spans, lineBeginMs, spacePreserve, context, span)
+        return
     }
+
+    appendLeafSpan(text, spans, spacePreserve, span)
+}
+
+private fun XmlElement.appendLeafSpan(
+    text: StringBuilder,
+    spans: MutableList<TimedTextSpan>,
+    spacePreserve: Boolean,
+    span: SpanContext,
+) {
+    val content = textContent(spacePreserve)
+    if (!span.auxiliary) text.appendTextValue(content, spacePreserve)
     spans += TimedTextSpan(
-        beginMs = spanBegin,
-        endMs = spanEnd,
+        beginMs = span.beginMs ?: 0L,
+        endMs = span.endMs,
         text = content,
         attributes = sourceAttributes(excludeLanguage = false),
-        role = role,
-        agentId = agentId,
+        role = span.role,
+        agentId = span.agentId,
     )
 }
 
@@ -173,14 +190,6 @@ private fun XmlElement.sourceAttributes(
             (excludeIdentifiers && attribute.isIdentifierAttribute())
     }.associate { it.qualifiedName to it.value }
 
-private fun XmlAttribute.isTtmlMetadataAttribute(): Boolean =
-    (localName == ATTRIBUTE_ROLE || localName == ATTRIBUTE_AGENT) &&
-        (namespaceUri == TTM_NAMESPACE || namespaceUri.isEmpty())
-
-private fun XmlAttribute.isIdentifierAttribute(): Boolean =
-    (localName == ID && (namespaceUri == XML_NAMESPACE || namespaceUri.isEmpty())) ||
-        (localName == ATTRIBUTE_ITUNES_KEY && namespaceUri == ITUNES_NAMESPACE)
-
 private class LineDraft(
     val beginMs: Long,
     val endMs: Long?,
@@ -191,11 +200,6 @@ private class LineDraft(
     val agentId: String?,
     val id: String?,
     val attributes: Map<String, String>,
-)
-
-private class ParseContext(
-    val appleExtensions: Boolean,
-    val timing: TtmlTiming,
 )
 
 private val TIMING_ATTRIBUTES = setOf(ATTRIBUTE_BEGIN, ATTRIBUTE_END, ATTRIBUTE_DUR)

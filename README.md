@@ -58,6 +58,8 @@ val word = ttml.spanAt(playerPositionMs)
   `ttp:tickRate` are read from the root. Only the media time base is supported.
 - Inline timed `span` elements become word-level spans. Untimed spans and text
   remain part of the line text.
+- Nested spans are flattened into the line's span list. Inner timing is kept,
+  and `ttm:role` / `ttm:agent` are inherited by descendants.
 - Missing line ends derive from the next line; missing span ends derive from the
   next span or the line end.
 - Whitespace follows `xml:space`. With the default mode, whitespace runs are

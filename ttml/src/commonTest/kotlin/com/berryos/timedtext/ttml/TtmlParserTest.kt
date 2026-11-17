@@ -415,6 +415,45 @@ class TtmlParserTest {
     }
 
     @Test
+    fun keepsNestedSpanTiming() {
+        val line = parseBody(
+            "<p begin=\"0s\" end=\"4s\">" +
+                "<span begin=\"0s\" end=\"1s\">one </span>" +
+                "<span begin=\"1s\" end=\"4s\">" +
+                "<span begin=\"1s\" end=\"2s\">two </span>" +
+                "<span begin=\"2s\" end=\"4s\">three</span>" +
+                "</span></p>",
+        ).lines.single()
+
+        assertEquals("one two three", line.text)
+        assertEquals(listOf("one ", "two ", "three"), line.spans.map { it.text })
+        assertEquals(listOf(0L, 1_000L, 2_000L), line.spans.map { it.beginMs })
+        assertEquals(listOf(1_000L, 2_000L, 4_000L), line.spans.map { it.endMs })
+    }
+
+    @Test
+    fun inheritsRoleIntoTimedNestedSpans() {
+        val source = """
+            <tt xmlns="$TTML_NAMESPACE" xmlns:ttm="$TTM_NAMESPACE">
+              <body>
+                <div>
+                  <p begin="0s" end="3s"><span begin="0s" end="1s">Main</span><span ttm:role="x-bg"><span begin="1s" end="2s">bg1 </span><span begin="2s" end="3s">bg2</span></span></p>
+                </div>
+              </body>
+            </tt>
+        """.trimIndent()
+
+        val plain = TtmlDocument.parse(source).lines.single()
+        assertEquals("Mainbg1 bg2", plain.text)
+        assertEquals(listOf(null, "x-bg", "x-bg"), plain.spans.map { it.role })
+
+        val apple = TtmlDocument.parse(source, TtmlParseOptions(appleExtensions = true)).lines.single()
+        assertEquals("Main", apple.text)
+        assertEquals(listOf(null, "x-bg", "x-bg"), apple.spans.map { it.role })
+        assertEquals(listOf(0L, 1_000L, 2_000L), apple.spans.map { it.beginMs })
+    }
+
+    @Test
     fun rejectsNonTtmlRoot() {
         assertFailsWith<TtmlParseException> { TtmlDocument.parse("<foo/>") }
     }

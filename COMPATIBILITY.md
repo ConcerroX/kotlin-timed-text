@@ -114,7 +114,7 @@ Rejected or different from common implementations:
    translations/transliterations are linked by `itunes:key` behind
    `TtmlParseOptions(appleExtensions = true)`. Remaining Apple work:
    `itunes:timing` and `itunes:song-part`.
-2. **Deferred TTML1 items**: nested timed spans, interval semantics, syncbase.
+2. **Deferred TTML1 items**: interval semantics and syncbase.
 3. **LRC tolerance**: decide whether whitespace inside tags and 3-digit seconds
    are worth supporting. They are de facto variants, not part of the written
    standard.
