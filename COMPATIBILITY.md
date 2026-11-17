@@ -49,10 +49,15 @@ TTML1 whitespace requirement for general files.
 
 ### Open issue: unmodeled role spans
 
-Untimed spans carrying `ttm:role` (`x-translation`, `x-roman`, `x-bg`) are not
-modeled. Because they have no timing, they are treated as ordinary inline text
-and merged into the line text. Their attributes are not added to any span's
-attribute bag. Synthetic example:
+`ttm:role` is a W3C TTML1 metadata attribute. The values `x-translation`,
+`x-roman` and `x-bg` are not W3C-defined values; they are private Apple Music
+lyric extensions (the `x-` prefix marks experimental/private values), observed
+in Apple Music TTML files and codified by the AMLL TTML specification. They are
+outside the W3C TTML1 subset implemented by this module.
+
+Untimed spans carrying those roles are not modeled. Because they have no
+timing, they are treated as ordinary inline text and merged into the line text.
+Their attributes are not added to any span's attribute bag. Synthetic example:
 
 ```xml
 <p begin="0s" end="2s">
