@@ -1,0 +1,33 @@
+ktlint:
+  active: true
+  autoCorrect: false
+  # The project wraps primary constructors, argument lists and expression bodies deliberately.
+  ClassSignature:
+    active: false
+  FunctionSignature:
+    active: false
+  ArgumentListWrapping:
+    active: false
+  BlankLineBetweenWhenConditions:
+    active: false
+  FunctionLiteral:
+    active: false
+  PropertyWrapping:
+    active: false
+  BinaryExpressionWrapping:
+    active: false
+
+complexity:
+  # Test classes group many small cases in one file.
+  TooManyFunctions:
+    allowedFunctionsPerClass: 30
+
+style:
+  # Time parsing reads unit multipliers straight from the format description.
+  MagicNumber:
+    active: false
+  # Parsers return early on malformed input; a single exit would obscure that.
+  ReturnCount:
+    active: false
+  LoopWithTooManyJumpStatements:
+    active: false

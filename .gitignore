@@ -1,0 +1,23 @@
+.gradle/
+build/
+.idea/
+local.properties
+*.iml
+.DS_Store
+
+# Third-party format descriptions downloaded for reference (not redistributed)
+specs/
+
+# AI tooling files
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+.mcp.json
+.cursor/
+.cursorrules
+.windsurf/
+.aider*
+.continue/
+.junie/
+.github/copilot-instructions.md

@@ -1,0 +1,12 @@
+[versions]
+kotlin = "2.4.21"
+dokka = "2.3.0"
+detekt = "2.0.0-alpha.6"
+
+[libraries]
+detekt-rules-ktlint-wrapper = { module = "dev.detekt:detekt-rules-ktlint-wrapper", version.ref = "detekt" }
+
+[plugins]
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }
+detekt = { id = "dev.detekt", version.ref = "detekt" }
