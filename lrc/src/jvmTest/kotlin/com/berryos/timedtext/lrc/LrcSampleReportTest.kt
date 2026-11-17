@@ -20,7 +20,7 @@ class LrcSampleReportTest {
             files.sortedBy { it.name }.forEach { file ->
                 val source = file.readText()
                 val standard = LrcDocument.parse(source)
-                val enhanced = LrcDocument.parse(source, enhanced = true)
+                val enhanced = LrcDocument.parse(source, LrcParseOptions(enhanced = true))
                 val lines = if (enhanced.lines.size > standard.lines.size) enhanced.lines else standard.lines
                 appendLine()
                 appendLine("${file.name}: lines=${standard.lines.size}, spans=${enhanced.lines.sumOf { it.spans.size }}")

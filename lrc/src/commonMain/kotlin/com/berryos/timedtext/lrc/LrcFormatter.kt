@@ -2,14 +2,14 @@ package com.berryos.timedtext.lrc
 
 import com.berryos.timedtext.TimedTextLine
 
-internal fun formatLrc(document: LrcDocument, enhanced: Boolean): String {
+internal fun formatLrc(document: LrcDocument, options: LrcFormatOptions): String {
     val output = StringBuilder()
     document.metadata.tags.forEach { (key, values) ->
         values.forEach { value -> output.appendTag(key, value) }
     }
     document.lines.sortedBy(TimedTextLine::beginMs).forEach { line ->
         output.append('[').append(formatTimestamp(line.beginMs)).append(']')
-        if (enhanced) output.appendEnhancedText(line) else output.append(line.text)
+        if (options.enhanced) output.appendEnhancedText(line) else output.append(line.text)
         output.append('\n')
     }
     return output.toString()

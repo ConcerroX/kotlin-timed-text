@@ -4,19 +4,23 @@ import com.berryos.timedtext.TimedTextDocument
 import com.berryos.timedtext.TimedTextLine
 import com.berryos.timedtext.TimedTextSpan
 
-internal fun parseLrc(text: String, enhanced: Boolean): LrcDocument {
+internal fun parseLrc(text: String, options: LrcParseOptions): LrcDocument {
     val tags = linkedMapOf<String, MutableList<String>>()
     val lines = ArrayList<TimedTextLine>()
 
-    text.removePrefix(BOM).split(LINE_BREAK).forEach { rawLine ->
+    text.removePrefix(BOM).split(LINE_BREAK).forEachIndexed { index, rawLine ->
         val line = rawLine.trimEnd('\r')
         val idTag = ID_TAG.matchEntire(line.trim())
         if (idTag != null) {
             val key = idTag.groupValues[1].lowercase()
             tags.getOrPut(key) { mutableListOf() } += idTag.groupValues[2]
-            return@forEach
+            return@forEachIndexed
         }
-        lines += parseLyricLine(line, enhanced)
+        val parsed = parseLyricLine(line, options.enhanced)
+        if (parsed.isEmpty() && options.strict && line.isNotBlank()) {
+            throw LrcParseException(index + 1, line)
+        }
+        lines += parsed
     }
 
     lines.sortBy(TimedTextLine::beginMs)

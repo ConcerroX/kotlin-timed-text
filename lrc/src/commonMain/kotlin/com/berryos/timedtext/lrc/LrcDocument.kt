@@ -39,20 +39,23 @@ public data class LrcDocument(
     /**
      * Serializes this document back to LRC text.
      *
-     * When [enhanced] is true and a line has word timing, the spans are written
-     * as inline `<mm:ss.xx>` markers. Otherwise the spans are dropped and only
-     * the plain line text is written.
+     * When [LrcFormatOptions.enhanced] is true and a line has word timing, the
+     * spans are written as inline `<mm:ss.xx>` markers. Otherwise the spans are
+     * dropped and only the plain line text is written.
      */
-    public fun toLrc(enhanced: Boolean = false): String = formatLrc(this, enhanced)
+    public fun toLrc(options: LrcFormatOptions = LrcFormatOptions()): String = formatLrc(this, options)
 
     public companion object {
         /**
-         * Parses LRC text. Lines without a timestamp are ignored.
+         * Parses LRC text. Lines without a timestamp are ignored in the default
+         * lenient mode.
          *
-         * When [enhanced] is true, inline `<mm:ss.xx>` word timestamps are
-         * parsed as [TimedTextSpan]s. By default the enhanced syntax is
-         * disabled and those markers remain part of the line text.
+         * When [LrcParseOptions.enhanced] is true, inline `<mm:ss.xx>` word
+         * timestamps are parsed as [com.berryos.timedtext.TimedTextSpan]s. By
+         * default the enhanced syntax is disabled and those markers remain part
+         * of the line text.
          */
-        public fun parse(text: String, enhanced: Boolean = false): LrcDocument = parseLrc(text, enhanced)
+        public fun parse(text: String, options: LrcParseOptions = LrcParseOptions()): LrcDocument =
+            parseLrc(text, options)
     }
 }

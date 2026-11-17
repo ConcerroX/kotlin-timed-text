@@ -2,6 +2,7 @@ package com.berryos.timedtext.lrc
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -88,6 +89,13 @@ class LrcParserTest {
     }
 
     @Test
+    fun strictModeRejectsUnknownLines() {
+        assertFailsWith<LrcParseException> {
+            LrcDocument.parse("not a lyric\n[00:01.00]Good", LrcParseOptions(strict = true))
+        }
+    }
+
+    @Test
     fun keepsEmptyTimestampAsClearingLine() {
         val lines = LrcDocument.parse("[00:01.00]Line\n[00:02.00]").lines
 
@@ -150,7 +158,7 @@ class LrcParserTest {
     fun parsesEnhancedWordTimingsWhenEnabled() {
         val line = LrcDocument.parse(
             "[00:12.34]<00:12.34>Hello <00:12.89>beautiful <00:13.45>world",
-            enhanced = true,
+            options = LrcParseOptions(enhanced = true),
         ).lines.single()
 
         assertEquals("Hello beautiful world", line.text)
@@ -161,7 +169,10 @@ class LrcParserTest {
 
     @Test
     fun keepsTextBeforeFirstWordMark() {
-        val line = LrcDocument.parse("[00:01.00]Oh <00:02.00>yeah", enhanced = true).lines.single()
+        val line = LrcDocument.parse(
+            "[00:01.00]Oh <00:02.00>yeah",
+            options = LrcParseOptions(enhanced = true),
+        ).lines.single()
 
         assertEquals("Oh yeah", line.text)
         assertEquals(listOf("yeah"), line.spans.map { it.text })
@@ -170,7 +181,10 @@ class LrcParserTest {
 
     @Test
     fun leavesUnmatchedAngleBracketsAsText() {
-        val line = LrcDocument.parse("[00:01.00]<05>Hello", enhanced = true).lines.single()
+        val line = LrcDocument.parse(
+            "[00:01.00]<05>Hello",
+            options = LrcParseOptions(enhanced = true),
+        ).lines.single()
 
         assertEquals("<05>Hello", line.text)
         assertTrue(line.spans.isEmpty())
@@ -180,7 +194,7 @@ class LrcParserTest {
     fun looksUpSpansWithOffset() {
         val document = LrcDocument.parse(
             "[offset:500]\n[00:10.00]<00:10.00>one <00:11.00>two",
-            enhanced = true,
+            options = LrcParseOptions(enhanced = true),
         )
 
         assertNull(document.spanAt(9_499))
@@ -190,16 +204,22 @@ class LrcParserTest {
 
     @Test
     fun writesEnhancedWordTimingsWhenEnabled() {
-        val document = LrcDocument.parse("[00:12.34]<00:12.34>Hello <00:12.89>world", enhanced = true)
+        val document = LrcDocument.parse(
+            "[00:12.34]<00:12.34>Hello <00:12.89>world",
+            options = LrcParseOptions(enhanced = true),
+        )
 
-        val output = document.toLrc(enhanced = true)
+        val output = document.toLrc(LrcFormatOptions(enhanced = true))
 
         assertTrue(output.contains("[00:12.34]<00:12.34>Hello <00:12.89>world"))
     }
 
     @Test
     fun dropsWordTimingsByDefaultWhenWriting() {
-        val document = LrcDocument.parse("[00:12.34]<00:12.34>Hello <00:12.89>world", enhanced = true)
+        val document = LrcDocument.parse(
+            "[00:12.34]<00:12.34>Hello <00:12.89>world",
+            options = LrcParseOptions(enhanced = true),
+        )
 
         val output = document.toLrc()
 
@@ -211,8 +231,11 @@ class LrcParserTest {
     fun roundTripsEnhancedDocument() {
         val source = "[00:01.00]Oh <00:02.00>yeah\n[00:03.00]<00:03.00>next <00:04.00>line"
 
-        val first = LrcDocument.parse(source, enhanced = true)
-        val second = LrcDocument.parse(first.toLrc(enhanced = true), enhanced = true)
+        val first = LrcDocument.parse(source, options = LrcParseOptions(enhanced = true))
+        val second = LrcDocument.parse(
+            first.toLrc(LrcFormatOptions(enhanced = true)),
+            options = LrcParseOptions(enhanced = true),
+        )
 
         assertEquals(first.lines, second.lines)
     }
