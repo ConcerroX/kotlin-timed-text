@@ -57,16 +57,9 @@ public data class TimedTextDocument(
  *
  * [language] is a BCP-47 tag inherited from the source document, when present.
  *
- * [attributes] holds format-specific attributes that are not otherwise modeled,
- * keyed by their qualified name. LRC leaves this empty.
- *
- * [role] and [agentId] carry the TTML `ttm:role` and `ttm:agent` values when
- * present. Other formats leave them null.
- *
- * [id] is the source identifier, such as a TTML `xml:id` or `itunes:key`.
- *
- * [extensions] carries format-specific line data. Apple `itunes:song-part`
- * appears under [TimedTextLineExtensions.apple].
+ * [attributes] holds format-specific attributes keyed by namespace and local
+ * name. [extensions] holds format-specific line data. Format modules define
+ * their own extension types.
  */
 public data class TimedTextLine(
     public val beginMs: Long,
@@ -74,11 +67,9 @@ public data class TimedTextLine(
     public val text: String,
     public val spans: List<TimedTextSpan> = emptyList(),
     public val language: String? = null,
-    public val attributes: Map<String, String> = emptyMap(),
-    public val role: String? = null,
-    public val agentId: String? = null,
+    public val attributes: Map<TimedTextAttribute, String> = emptyMap(),
     public val id: String? = null,
-    public val extensions: TimedTextLineExtensions = TimedTextLineExtensions(),
+    public val extensions: List<TimedTextLineExtension> = emptyList(),
 ) {
     /**
      * Returns the last span whose [TimedTextSpan.beginMs] is at or before [timeMs],
@@ -128,17 +119,13 @@ public data class TimedTextLine(
  * The span text includes the whitespace displayed with it, so joining all spans
  * reproduces the timed part of [TimedTextLine.text].
  *
- * [attributes] holds format-specific attributes that are not otherwise modeled,
- * keyed by their qualified name. LRC leaves this empty.
- *
- * [role] and [agentId] carry the TTML `ttm:role` and `ttm:agent` values when
- * present. Other formats leave them null.
+ * [attributes] holds format-specific attributes keyed by namespace and local
+ * name. [extensions] holds format-specific span data.
  */
 public data class TimedTextSpan(
     public val beginMs: Long,
     public val endMs: Long? = null,
     public val text: String,
-    public val attributes: Map<String, String> = emptyMap(),
-    public val role: String? = null,
-    public val agentId: String? = null,
+    public val attributes: Map<TimedTextAttribute, String> = emptyMap(),
+    public val extensions: List<TimedTextSpanExtension> = emptyList(),
 )

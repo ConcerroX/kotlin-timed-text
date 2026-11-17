@@ -1,13 +1,13 @@
 package com.berryos.timedtext.lrc
 
 import com.berryos.timedtext.TimedTextDocument
-import com.berryos.timedtext.TimedTextExtension
 import com.berryos.timedtext.TimedTextLine
 import com.berryos.timedtext.TimedTextSpan
 
 internal fun parseLrc(text: String, options: LrcParseOptions): LrcDocument {
     val tags = linkedMapOf<String, MutableList<String>>()
     val lines = ArrayList<TimedTextLine>()
+    var enhancedMarkers = false
 
     text.removePrefix(BOM).split(LINE_BREAK).forEachIndexed { index, rawLine ->
         val line = rawLine.trimEnd('\r')
@@ -18,10 +18,11 @@ internal fun parseLrc(text: String, options: LrcParseOptions): LrcDocument {
             return@forEachIndexed
         }
         val parsed = parseLyricLine(line, options.enhanced)
-        if (parsed.isEmpty() && options.strict && line.isNotBlank()) {
+        if (parsed.lines.isEmpty() && options.strict && line.isNotBlank()) {
             throw LrcParseException(index + 1, line)
         }
-        lines += parsed
+        enhancedMarkers = enhancedMarkers || parsed.hasWordMarkers
+        lines += parsed.lines
     }
 
     lines.sortBy(TimedTextLine::beginMs)
@@ -29,17 +30,16 @@ internal fun parseLrc(text: String, options: LrcParseOptions): LrcDocument {
     return LrcDocument(
         document = TimedTextDocument(withEndTimes(lines, metadata.lengthMs)),
         metadata = metadata,
-        extensions = detectLrcExtensions(text),
+        extensions = if (enhancedMarkers) setOf(LrcExtensions.ENHANCED) else emptySet(),
     )
 }
 
-internal fun detectLrcExtensions(text: String): Set<TimedTextExtension> {
-    val extensions = linkedSetOf<TimedTextExtension>()
-    if (WORD_TAG.containsMatchIn(text)) extensions += TimedTextExtension.LRC_ENHANCED
-    return extensions
-}
+private class ParsedLyricLine(
+    val lines: List<TimedTextLine>,
+    val hasWordMarkers: Boolean,
+)
 
-private fun parseLyricLine(rawLine: String, enhanced: Boolean): List<TimedTextLine> {
+private fun parseLyricLine(rawLine: String, enhanced: Boolean): ParsedLyricLine {
     val line = rawLine.trimStart()
     val timestamps = ArrayList<Long>()
     var cursor = 0
@@ -48,11 +48,15 @@ private fun parseLyricLine(rawLine: String, enhanced: Boolean): List<TimedTextLi
         timestamps += match.timeMillis()
         cursor = match.range.last + 1
     }
-    if (timestamps.isEmpty()) return emptyList()
+    if (timestamps.isEmpty()) return ParsedLyricLine(emptyList(), hasWordMarkers = false)
 
     val content = line.substring(cursor)
+    val hasWordMarkers = WORD_TAG.containsMatchIn(content)
     val (text, spans) = if (enhanced) parseSpans(content) else content to emptyList()
-    return timestamps.map { TimedTextLine(beginMs = it, text = text, spans = spans) }
+    return ParsedLyricLine(
+        lines = timestamps.map { TimedTextLine(beginMs = it, text = text, spans = spans) },
+        hasWordMarkers = hasWordMarkers,
+    )
 }
 
 private fun parseSpans(content: String): Pair<String, List<TimedTextSpan>> {

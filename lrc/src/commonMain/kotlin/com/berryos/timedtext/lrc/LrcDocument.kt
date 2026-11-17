@@ -23,7 +23,7 @@ public data class LrcDocument(
     /** Timed lines, sorted by [TimedTextLine.beginMs]. */
     public override val lines: List<TimedTextLine> get() = document.lines
 
-    public override val format: TimedTextFormat get() = TimedTextFormat.LRC
+    public override val format: TimedTextFormat get() = LrcFormat.format
 
     /** Overall timestamp adjustment from the `offset` tag. */
     public val offsetMs: Long get() = metadata.offsetMs

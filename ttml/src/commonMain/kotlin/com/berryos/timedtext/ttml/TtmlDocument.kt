@@ -1,7 +1,9 @@
 package com.berryos.timedtext.ttml
 
 import com.berryos.timedtext.TimedText
+import com.berryos.timedtext.TimedTextAttribute
 import com.berryos.timedtext.TimedTextDocument
+import com.berryos.timedtext.TimedTextException
 import com.berryos.timedtext.TimedTextExtension
 import com.berryos.timedtext.TimedTextFormat
 import com.berryos.timedtext.TimedTextLine
@@ -25,8 +27,8 @@ public data class TtmlDocument(
     public val language: String? = null,
     /** Original XML text, kept so unmodeled parts are not lost. */
     public val source: String = "",
-    /** Unmodeled attributes on the `tt` root, keyed by qualified name. */
-    public val rootAttributes: Map<String, String> = emptyMap(),
+    /** Unmodeled attributes on the `tt` root, keyed by namespace and local name. */
+    public val rootAttributes: Map<TimedTextAttribute, String> = emptyMap(),
     /** W3C TTML1 metadata from `head/metadata`. */
     public val metadata: TtmlMetadata = TtmlMetadata(),
     /**
@@ -41,7 +43,7 @@ public data class TtmlDocument(
     public val durationMs: Long? = null,
     public override val extensions: Set<TimedTextExtension> = emptySet(),
 ) : TimedText {
-    public override val format: TimedTextFormat get() = TimedTextFormat.TTML
+    public override val format: TimedTextFormat get() = TtmlFormat.format
 
     /** Timed lines, sorted by [TimedTextLine.beginMs]. */
     public override val lines: List<TimedTextLine> get() = document.lines
@@ -65,7 +67,8 @@ public data class TtmlDocument(
 }
 
 /** Thrown when TTML input cannot be parsed. */
-public class TtmlParseException(message: String, cause: Throwable? = null) : Exception(message, cause)
+public class TtmlParseException(message: String, cause: Throwable? = null) :
+    TimedTextException(message, cause)
 
 /**
  * W3C TTML1 metadata from the `head/metadata` element.

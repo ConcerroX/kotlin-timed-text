@@ -124,5 +124,5 @@ parent end, and `end` takes precedence when both `end` and `dur` are present.
 The optional Apple layer is complete under
 `TtmlParseOptions(appleExtensions = true)`: auxiliary text filtering, sidecar
 translations/transliterations, `itunes:key`, `itunes:timing` and
-`itunes:song-part`. The formats module reports these as
-`TimedTextExtension` values.
+`itunes:song-part`. The format modules report these as `TimedTextExtension`
+values through `LrcExtensions` and `TtmlExtensions`.

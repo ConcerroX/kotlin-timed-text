@@ -76,7 +76,7 @@ class TtmlSampleReportTest {
             }
             linesWithId += apple.lines.count { it.id != null }
             if (appleExtensions?.timingMode != null) documentsWithTimingMode++
-            linesWithSongPart += apple.lines.count { it.extensions.apple?.songPart != null }
+            linesWithSongPart += apple.lines.count { it.ttml?.songPart != null }
         }
 
         val report = buildString {

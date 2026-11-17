@@ -1,5 +1,6 @@
 package com.berryos.timedtext.ttml
 
+import com.berryos.timedtext.TimedTextAttribute
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -184,22 +185,22 @@ class TtmlParserTest {
         val document = TtmlDocument.parse(source)
 
         assertEquals(source, document.source)
-        assertEquals("media", document.rootAttributes["ttp:timeBase"])
-        assertFalse("xml:lang" in document.rootAttributes)
+        assertEquals("media", document.rootAttributes[TimedTextAttribute(TTP_NAMESPACE, "timeBase")])
+        assertFalse(TimedTextAttribute(XML_NAMESPACE, "lang") in document.rootAttributes)
 
         val line = document.lines.single()
-        assertEquals("s1", line.attributes["style"])
-        assertEquals("r1", line.attributes["region"])
-        assertEquals("v1", line.agentId)
-        assertFalse("ttm:agent" in line.attributes)
-        assertFalse("begin" in line.attributes)
-        assertFalse("xml:lang" in line.attributes)
+        assertEquals("s1", line.attributes[TimedTextAttribute("", "style")])
+        assertEquals("r1", line.attributes[TimedTextAttribute("", "region")])
+        assertEquals("v1", line.ttml?.agentId)
+        assertFalse(TimedTextAttribute(TTM_NAMESPACE, "agent") in line.attributes)
+        assertFalse(TimedTextAttribute("", "begin") in line.attributes)
+        assertFalse(TimedTextAttribute(XML_NAMESPACE, "lang") in line.attributes)
 
         val span = line.spans.single()
-        assertEquals("red", span.attributes["tts:color"])
-        assertEquals("x-translation", span.role)
-        assertFalse("ttm:role" in span.attributes)
-        assertEquals("zh", span.attributes["xml:lang"])
+        assertEquals("red", span.attributes[TimedTextAttribute(TTS_NAMESPACE, "color")])
+        assertEquals("x-translation", span.ttml?.role)
+        assertFalse(TimedTextAttribute(TTM_NAMESPACE, "role") in span.attributes)
+        assertEquals("zh", span.attributes[TimedTextAttribute(XML_NAMESPACE, "lang")])
     }
 
     @Test
@@ -240,8 +241,8 @@ class TtmlParserTest {
         assertEquals(listOf("Choir"), document.metadata.agents[1].names)
 
         val line = document.lines.single()
-        assertEquals("v1", line.agentId)
-        assertEquals("dialog", line.role)
+        assertEquals("v1", line.ttml?.agentId)
+        assertEquals("dialog", line.ttml?.role)
     }
 
     @Test
@@ -257,8 +258,8 @@ class TtmlParserTest {
         assertEquals(1_000L, span.beginMs)
         assertEquals(3_000L, span.endMs)
         assertEquals("translated", span.text)
-        assertEquals("x-translation", span.role)
-        assertEquals("zh", span.attributes["xml:lang"])
+        assertEquals("x-translation", span.ttml?.role)
+        assertEquals("zh", span.attributes[TimedTextAttribute(XML_NAMESPACE, "lang")])
     }
 
     @Test
@@ -278,7 +279,7 @@ class TtmlParserTest {
         val line = TtmlDocument.parse(source, TtmlParseOptions(appleExtensions = true)).lines.single()
 
         assertEquals("Main", line.text)
-        assertEquals(listOf("x-translation", "x-bg"), line.spans.drop(1).map { it.role })
+        assertEquals(listOf("x-translation", "x-bg"), line.spans.drop(1).map { it.ttml?.role })
         assertEquals("translated", line.spans[1].text)
         assertEquals("bg", line.spans[2].text)
     }
@@ -313,7 +314,7 @@ class TtmlParserTest {
         val line = apple.lines.single()
 
         assertEquals("L1", line.id)
-        assertFalse("itunes:key" in line.attributes)
+        assertFalse(TimedTextAttribute(ITUNES_NAMESPACE, "key") in line.attributes)
         assertEquals(listOf(TtmlTextTrack("zh-CN", "translated")), apple.apple?.translations?.get("L1"))
         assertEquals(listOf(TtmlTextTrack("ja-Latn", "romaji")), apple.apple?.transliterations?.get("L1"))
     }
@@ -444,11 +445,11 @@ class TtmlParserTest {
 
         val plain = TtmlDocument.parse(source).lines.single()
         assertEquals("Mainbg1 bg2", plain.text)
-        assertEquals(listOf(null, "x-bg", "x-bg"), plain.spans.map { it.role })
+        assertEquals(listOf(null, "x-bg", "x-bg"), plain.spans.map { it.ttml?.role })
 
         val apple = TtmlDocument.parse(source, TtmlParseOptions(appleExtensions = true)).lines.single()
         assertEquals("Main", apple.text)
-        assertEquals(listOf(null, "x-bg", "x-bg"), apple.spans.map { it.role })
+        assertEquals(listOf(null, "x-bg", "x-bg"), apple.spans.map { it.ttml?.role })
         assertEquals(listOf(0L, 1_000L, 2_000L), apple.spans.map { it.beginMs })
     }
 
@@ -539,13 +540,13 @@ class TtmlParserTest {
 
         val plain = TtmlDocument.parse(source)
         assertNull(plain.apple?.timingMode)
-        assertTrue(plain.lines.all { it.extensions.apple == null })
-        assertEquals("Word", plain.rootAttributes["itunes:timing"])
+        assertTrue(plain.lines.all { it.ttml?.songPart == null })
+        assertEquals("Word", plain.rootAttributes[TimedTextAttribute(ITUNES_NAMESPACE, "timing")])
 
         val apple = TtmlDocument.parse(source, TtmlParseOptions(appleExtensions = true))
         assertEquals("Word", apple.apple?.timingMode)
-        assertEquals(listOf("Chorus", "Verse"), apple.lines.map { it.extensions.apple?.songPart })
-        assertFalse("itunes:timing" in apple.rootAttributes)
+        assertEquals(listOf("Chorus", "Verse"), apple.lines.map { it.ttml?.songPart })
+        assertFalse(TimedTextAttribute(ITUNES_NAMESPACE, "timing") in apple.rootAttributes)
     }
 
     @Test
@@ -571,6 +572,43 @@ class TtmlParserTest {
     }
 
     @Test
+    fun formatHandlerRecognizesTtml() {
+        assertTrue(TtmlFormat.matches("<tt xmlns=\"$TTML_NAMESPACE\"></tt>"))
+        assertFalse(TtmlFormat.matches("[00:01.00]Line"))
+    }
+
+    @Test
+    fun detectsExtensionsStructurally() {
+        val document = TtmlDocument.parse(
+            """
+            <tt xmlns="$TTML_NAMESPACE" xmlns:ttm="$TTM_NAMESPACE"
+                xmlns:itunes="$ITUNES_NAMESPACE" itunes:timing="Word">
+              <head>
+                <iTunesMetadata xmlns="$ITUNES_NAMESPACE">
+                  <translations><translation xml:lang="zh"><text for="L1">x</text></translation></translations>
+                </iTunesMetadata>
+              </head>
+              <body>
+                <div itunes:song-part="Chorus">
+                  <p begin="0s" end="1s" itunes:key="L1"><span ttm:role="x-bg">bg</span></p>
+                </div>
+              </body>
+            </tt>
+            """.trimIndent(),
+        )
+
+        assertEquals(
+            setOf(
+                TtmlExtensions.APPLE_AUXILIARY_TRACKS,
+                TtmlExtensions.APPLE_SIDECAR_TRANSLATIONS,
+                TtmlExtensions.APPLE_TIMING_MODE,
+                TtmlExtensions.APPLE_SONG_PARTS,
+            ),
+            document.extensions,
+        )
+    }
+
+    @Test
     fun rejectsNonTtmlRoot() {
         assertFailsWith<TtmlParseException> { TtmlDocument.parse("<foo/>") }
     }
@@ -588,6 +626,8 @@ class TtmlParserTest {
         const val TTML_NAMESPACE = "http://www.w3.org/ns/ttml"
         const val TTM_NAMESPACE = "http://www.w3.org/ns/ttml#metadata"
         const val TTP_NAMESPACE = "http://www.w3.org/ns/ttml#parameter"
+        const val TTS_NAMESPACE = "http://www.w3.org/ns/ttml#styling"
         const val ITUNES_NAMESPACE = "http://music.apple.com/lyric-ttml-internal"
+        const val XML_NAMESPACE = "http://www.w3.org/XML/1998/namespace"
     }
 }

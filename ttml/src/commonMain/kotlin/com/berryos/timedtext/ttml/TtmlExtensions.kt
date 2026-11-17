@@ -2,24 +2,63 @@ package com.berryos.timedtext.ttml
 
 import com.berryos.timedtext.TimedTextExtension
 
-internal fun detectTtmlExtensions(text: String): Set<TimedTextExtension> {
+/** TTML format extensions. */
+public object TtmlExtensions {
+    /** Apple `x-translation`, `x-roman` or `x-bg` role spans. */
+    public val APPLE_AUXILIARY_TRACKS: TimedTextExtension = TimedTextExtension("ttml-apple-auxiliary-tracks")
+
+    /** Apple `iTunesMetadata` sidecar translations or transliterations. */
+    public val APPLE_SIDECAR_TRANSLATIONS: TimedTextExtension =
+        TimedTextExtension("ttml-apple-sidecar-translations")
+
+    /** Apple `itunes:timing` mode attribute. */
+    public val APPLE_TIMING_MODE: TimedTextExtension = TimedTextExtension("ttml-apple-timing-mode")
+
+    /** Apple `itunes:song-part` section attributes. */
+    public val APPLE_SONG_PARTS: TimedTextExtension = TimedTextExtension("ttml-apple-song-parts")
+}
+
+internal fun detectTtmlExtensions(root: XmlElement): Set<TimedTextExtension> {
     val extensions = linkedSetOf<TimedTextExtension>()
-    if (APPLE_AUXILIARY_ROLE.containsMatchIn(text)) {
-        extensions += TimedTextExtension.TTML_APPLE_AUXILIARY_TRACKS
-    }
-    if (text.contains(ITUNES_METADATA)) {
-        extensions += TimedTextExtension.TTML_APPLE_SIDECAR_TRANSLATIONS
-    }
-    if (APPLE_TIMING_ATTRIBUTE.containsMatchIn(text)) {
-        extensions += TimedTextExtension.TTML_APPLE_TIMING_MODE
-    }
-    if (APPLE_SONG_PART_ATTRIBUTE.containsMatchIn(text)) {
-        extensions += TimedTextExtension.TTML_APPLE_SONG_PARTS
+    val elements = ArrayList<XmlElement>()
+    elements += root
+    root.collectDescendants(elements)
+
+    elements.forEach { element ->
+        if (element.localName == ELEMENT_ITUNES_METADATA) {
+            extensions += TtmlExtensions.APPLE_SIDECAR_TRANSLATIONS
+        }
+        element.attributes.forEach { attribute ->
+            if (attribute.isTtmlRole() && attribute.value in APPLE_AUXILIARY_ROLES) {
+                extensions += TtmlExtensions.APPLE_AUXILIARY_TRACKS
+            }
+            if (attribute.namespaceUri == ITUNES_NAMESPACE) {
+                when (attribute.localName) {
+                    ATTRIBUTE_TIMING -> extensions += TtmlExtensions.APPLE_TIMING_MODE
+                    ATTRIBUTE_SONG_PART, ATTRIBUTE_SONG_PART_CAMEL ->
+                        extensions += TtmlExtensions.APPLE_SONG_PARTS
+                }
+            }
+        }
     }
     return extensions
 }
 
-private const val ITUNES_METADATA = "iTunesMetadata"
-private val APPLE_AUXILIARY_ROLE = Regex("x-(?:translation|roman|bg)")
-private val APPLE_TIMING_ATTRIBUTE = Regex("\\b[A-Za-z_][A-Za-z0-9_.-]*:timing\\s*=")
-private val APPLE_SONG_PART_ATTRIBUTE = Regex("\\b[A-Za-z_][A-Za-z0-9_.-]*:(?:song-part|songPart)\\s*=")
+private fun XmlAttribute.isTtmlRole(): Boolean =
+    localName == ATTRIBUTE_ROLE && (namespaceUri == TTM_NAMESPACE || namespaceUri.isEmpty())
+
+private fun XmlElement.collectDescendants(output: MutableList<XmlElement>) {
+    children.forEach { child ->
+        if (child is XmlElement) {
+            output += child
+            child.collectDescendants(output)
+        }
+    }
+}
+
+private const val ELEMENT_ITUNES_METADATA = "iTunesMetadata"
+private const val ATTRIBUTE_ROLE = "role"
+private const val ATTRIBUTE_TIMING = "timing"
+private const val ATTRIBUTE_SONG_PART = "song-part"
+private const val ATTRIBUTE_SONG_PART_CAMEL = "songPart"
+private val APPLE_AUXILIARY_ROLES = setOf("x-translation", "x-roman", "x-bg")

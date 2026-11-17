@@ -28,10 +28,8 @@ class LrcParserTest {
         assertEquals(2_500L, document.lines[0].endMs)
         assertEquals("First line", document.lines[0].text)
         assertTrue(document.lines[0].attributes.isEmpty())
-        assertNull(document.lines[0].role)
-        assertNull(document.lines[0].agentId)
         assertNull(document.lines[0].id)
-        assertNull(document.lines[0].extensions.apple)
+        assertTrue(document.lines[0].extensions.isEmpty())
         assertEquals(2_500L, document.lines[1].beginMs)
         assertNull(document.lines[1].endMs)
     }
@@ -86,6 +84,20 @@ class LrcParserTest {
 
         assertEquals(1, document.lines.size)
         assertEquals("Good", document.lines.single().text)
+    }
+
+    @Test
+    fun reportsEnhancedExtensionWhenMarkersArePresent() {
+        val document = LrcDocument.parse("[00:01.00]<00:02.00>Hello")
+
+        assertEquals(setOf(LrcExtensions.ENHANCED), document.extensions)
+    }
+
+    @Test
+    fun formatHandlerRecognizesLrc() {
+        assertTrue(LrcFormat.matches("[00:01.00]Line"))
+        assertTrue(LrcFormat.matches("[ti:Song]"))
+        assertFalse(LrcFormat.matches("plain text"))
     }
 
     @Test

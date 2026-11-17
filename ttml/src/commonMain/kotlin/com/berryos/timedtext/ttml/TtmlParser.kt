@@ -1,9 +1,8 @@
 package com.berryos.timedtext.ttml
 
-import com.berryos.timedtext.AppleLineExtensions
+import com.berryos.timedtext.TimedTextAttribute
 import com.berryos.timedtext.TimedTextDocument
 import com.berryos.timedtext.TimedTextLine
-import com.berryos.timedtext.TimedTextLineExtensions
 import com.berryos.timedtext.TimedTextSpan
 
 internal fun parseTtml(text: String, options: TtmlParseOptions): TtmlDocument {
@@ -43,7 +42,7 @@ internal fun parseTtml(text: String, options: TtmlParseOptions): TtmlDocument {
                 .firstOrNull { it.localName == ELEMENT_BODY }
                 ?.let(context.resolver::endOf)
             ?: drafts.maxOfOrNull { it.endMs ?: it.beginMs },
-        extensions = detectTtmlExtensions(text),
+        extensions = detectTtmlExtensions(root),
     )
 }
 
@@ -182,8 +181,7 @@ private fun XmlElement.appendLeafSpan(
         endMs = span.endMs,
         text = content,
         attributes = sourceAttributes(excludeLanguage = false),
-        role = span.role,
-        agentId = span.agentId,
+        extensions = ttmlSpanExtensions(span.role, span.agentId),
     )
 }
 
@@ -206,12 +204,8 @@ private fun resolveLines(drafts: List<LineDraft>): List<TimedTextLine> {
             spans = spans,
             language = draft.language,
             attributes = draft.attributes,
-            role = draft.role,
-            agentId = draft.agentId,
             id = draft.id,
-            extensions = draft.songPart?.let { songPart ->
-                TimedTextLineExtensions(apple = AppleLineExtensions(songPart = songPart))
-            } ?: TimedTextLineExtensions(),
+            extensions = ttmlLineExtensions(draft.role, draft.agentId, draft.songPart),
         )
     }
 }
@@ -220,14 +214,14 @@ private fun XmlElement.sourceAttributes(
     excludeLanguage: Boolean,
     excludeIdentifiers: Boolean = false,
     excludeApple: Boolean = false,
-): Map<String, String> =
+): Map<TimedTextAttribute, String> =
     attributes.filterNot { attribute ->
         attribute.localName in TIMING_ATTRIBUTES ||
             attribute.isTtmlMetadataAttribute() ||
             (excludeLanguage && attribute.isXmlLanguage()) ||
             (excludeIdentifiers && attribute.isIdentifierAttribute()) ||
             (excludeApple && attribute.isAppleModeledAttribute())
-    }.associate { it.qualifiedName to it.value }
+    }.associate { TimedTextAttribute(it.namespaceUri, it.localName) to it.value }
 
 private class LineDraft(
     val beginMs: Long,
@@ -239,7 +233,7 @@ private class LineDraft(
     val agentId: String?,
     val id: String?,
     val songPart: String?,
-    val attributes: Map<String, String>,
+    val attributes: Map<TimedTextAttribute, String>,
 )
 
 private val TIMING_ATTRIBUTES = setOf(ATTRIBUTE_BEGIN, ATTRIBUTE_END, ATTRIBUTE_DUR)

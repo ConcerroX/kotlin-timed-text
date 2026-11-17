@@ -3,28 +3,29 @@
 Kotlin Multiplatform timed text parsing for lyrics and subtitles.
 
 Current scope: standard LRC, opt-in Enhanced LRC (LRC A2), read-only core W3C
-TTML, and a detection facade that reports the format and detected extensions.
+TTML, and an explicit format reader that reports the format and detected
+extensions.
 
 ## Modules
 
 | Artifact | Purpose |
 |---|---|
-| `kotlin-timed-text-core` | Format-neutral document and line model with time lookup |
-| `kotlin-timed-text-lrc` | Standard and Enhanced LRC parser and writer |
-| `kotlin-timed-text-ttml` | Read-only W3C TTML core parser |
-| `kotlin-timed-text-formats` | LRC/TTML detection and unified parse result |
+| `kotlin-timed-text-core` | Format-neutral model, open `TimedText` interface and `TimedTextReader` |
+| `kotlin-timed-text-lrc` | LRC parser/writer and format handler |
+| `kotlin-timed-text-ttml` | Read-only TTML core parser and format handler |
 
 LRC parsing has no third-party runtime dependencies. The TTML module depends on
 XmlUtil core (Apache-2.0) for XML parsing.
 
 ## Usage
 
-Detect and parse either format:
+Compose the formats you support:
 
 ```kotlin
-val text = TimedTextFormats.parse(source) ?: return
-println(text.format)       // LRC or TTML
-println(text.extensions)   // LRC_ENHANCED, TTML_APPLE_..., ...
+val reader = TimedTextReader(LrcFormat, TtmlFormat)
+val text = reader.parse(source) ?: return
+println(text.format)       // LrcFormat.format or TtmlFormat.format
+println(text.extensions)   // LrcExtensions.ENHANCED, TtmlExtensions.APPLE_..., ...
 
 val line = text.lineAt(playerPositionMs)
 when (text) {
@@ -34,9 +35,9 @@ when (text) {
 ```
 
 `TimedText` is an open interface implemented directly by `LrcDocument` and
-`TtmlDocument`. Format and extension identifiers are value classes; the built-in
-constants live in their companions, and third-party formats can define their
-own.
+`TtmlDocument`. Format and extension identifiers are value classes; built-in
+constants live in the format modules (`LrcFormat`, `TtmlFormat`, `LrcExtensions`,
+`TtmlExtensions`), and third-party formats define their own.
 
 Use a format module directly when the format is already known:
 
@@ -101,7 +102,7 @@ val word = ttml.spanAt(playerPositionMs)
 - Unmodeled data is preserved as raw data: `TtmlDocument.source` keeps the
   original XML, `TtmlDocument.rootAttributes` holds unmodeled root attributes,
   and lines and spans expose their remaining attributes through `attributes`,
-  keyed by qualified name (`style`, `region`, `tts:color`, ...).
+  keyed by `TimedTextAttribute(namespaceUri, localName)`.
 - Styling (`tts:*`), regions and layout, TTML profiles, animations, frames and
   ticks timing, and application-specific extensions (Apple `itunes:*`, sidecar
   translations) are not interpreted; they remain available through the source
@@ -115,7 +116,7 @@ val word = ttml.spanAt(playerPositionMs)
   are exposed through `TtmlDocument.apple?.translations` and
   `transliterations`, keyed by `line.id` (the `itunes:key`). `itunes:timing` is
   exposed as `TtmlDocument.apple?.timingMode`, and `itunes:song-part` is
-  inherited into `line.extensions.apple?.songPart`.
+  inherited into `line.ttml?.songPart`.
 - `TtmlDocument.durationMs` exposes the document duration from the `tt`/`body`
   interval, falling back to the last line end.
 - Malformed XML or a missing `tt` root throws `TtmlParseException`.
@@ -126,7 +127,7 @@ val word = ttml.spanAt(playerPositionMs)
   `LrcParseOptions(strict = true)` throws `LrcParseException` instead.
 - `TtmlDocument.parse` throws `TtmlParseException` for malformed XML or a
   missing `tt` root.
-- `TimedTextFormats.parse` returns null when the text looks like neither format.
+- `TimedTextReader.parse` returns null when no configured parser matches.
 
 ### Encoding
 
