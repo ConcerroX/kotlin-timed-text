@@ -45,12 +45,15 @@ public data class TimedTextDocument(
  * [spans] hold word or syllable timing when the source provides it. A prefix
  * without a marker of its own is not represented by a span and is considered
  * timed from [beginMs].
+ *
+ * [language] is a BCP-47 tag inherited from the source document, when present.
  */
 public data class TimedTextLine(
     public val beginMs: Long,
     public val endMs: Long? = null,
     public val text: String,
     public val spans: List<TimedTextSpan> = emptyList(),
+    public val language: String? = null,
 ) {
     /**
      * Returns the last span whose [TimedTextSpan.beginMs] is at or before [timeMs],

@@ -2,16 +2,18 @@
 
 Kotlin Multiplatform timed text parsing for lyrics and subtitles.
 
-Current scope: standard LRC plus opt-in Enhanced LRC (LRC A2). TTML is planned as an additional module.
+Current scope: standard LRC, opt-in Enhanced LRC (LRC A2), and read-only core W3C TTML.
 
 ## Modules
 
 | Artifact | Purpose |
 |---|---|
 | `kotlin-timed-text-core` | Format-neutral document and line model with time lookup |
-| `kotlin-timed-text-lrc` | Standard LRC parser and writer |
+| `kotlin-timed-text-lrc` | Standard and Enhanced LRC parser and writer |
+| `kotlin-timed-text-ttml` | Read-only W3C TTML core parser |
 
-All parsing code is in common code with no third-party runtime dependencies.
+LRC parsing has no third-party runtime dependencies. The TTML module depends on
+XmlUtil core (Apache-2.0) for XML parsing.
 
 ## Usage
 
@@ -39,6 +41,27 @@ val serialized = lrc.toLrc()
   opt-in: `LrcDocument.parse(text, enhanced = true)` reads inline `<mm:ss.xx>`
   markers as spans, and `toLrc(enhanced = true)` writes them back. With the
   default `enhanced = false`, those markers remain part of the text.
+
+### TTML behavior
+
+```kotlin
+val ttml = TtmlDocument.parse(text)
+val line = ttml.lineAt(playerPositionMs)
+val word = ttml.spanAt(playerPositionMs)
+```
+
+- Supported structure: `tt`, `head`, `body`, `div`, `p`, `span` and `br`.
+- `begin`, `end` and `dur` accept clock-time (`hh:mm:ss.mmm`, `mm:ss.mmm`) and
+  offset-time (`1.5s`, `2500ms`, `2m`, `1h`).
+- Inline timed `span` elements become word-level spans. Untimed spans and text
+  remain part of the line text.
+- Missing line ends derive from the next line; missing span ends derive from the
+  next span or the line end.
+- `xml:lang` is inherited from ancestors and exposed on each line.
+- Styling (`tts:*`), regions and layout, TTML profiles, animations, frames and
+  ticks timing, and application-specific extensions (Apple `itunes:*`, AMLL
+  roles, sidecar translations) are not interpreted.
+- Malformed XML or a missing `tt` root throws `TtmlParseException`.
 
 ## Prior art
 

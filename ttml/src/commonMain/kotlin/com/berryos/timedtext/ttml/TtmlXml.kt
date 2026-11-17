@@ -1,0 +1,91 @@
+package com.berryos.timedtext.ttml
+
+import nl.adaptivity.xmlutil.EventType
+import nl.adaptivity.xmlutil.XmlException
+import nl.adaptivity.xmlutil.XmlReader
+import nl.adaptivity.xmlutil.xmlStreaming
+
+internal fun readTree(text: String): XmlElement? {
+    val reader = xmlStreaming.newReader(text, expandEntities = true)
+    try {
+        return TreeBuilder().read(reader)
+    } catch (exception: XmlException) {
+        throw TtmlParseException("Malformed XML", exception)
+    } finally {
+        reader.close()
+    }
+}
+
+private class TreeBuilder {
+    private var root: XmlElement? = null
+    private var current: XmlElement? = null
+
+    fun read(reader: XmlReader): XmlElement? {
+        while (reader.hasNext()) {
+            when (reader.next()) {
+                EventType.START_ELEMENT -> startElement(reader)
+                EventType.END_ELEMENT -> current = current?.parent
+                EventType.TEXT, EventType.CDSECT -> current?.children?.add(XmlText(reader.text))
+                else -> Unit
+            }
+        }
+        return root
+    }
+
+    private fun startElement(reader: XmlReader) {
+        val parent = current
+        val element = XmlElement(reader.localName, readAttributes(reader), parent)
+        if (parent == null) {
+            if (root == null) root = element
+        } else {
+            parent.children += element
+        }
+        current = element
+    }
+}
+
+private fun readAttributes(reader: XmlReader): List<XmlAttribute> {
+    val attributes = ArrayList<XmlAttribute>(reader.attributeCount)
+    for (index in 0 until reader.attributeCount) {
+        attributes += XmlAttribute(
+            namespaceUri = reader.getAttributeNamespace(index),
+            localName = reader.getAttributeLocalName(index),
+            value = reader.getAttributeValue(index),
+        )
+    }
+    return attributes
+}
+
+internal fun XmlElement.attribute(localName: String): String? =
+    attributes.firstOrNull {
+        it.localName == localName && (it.namespaceUri.isEmpty() || it.namespaceUri == TTML_NAMESPACE)
+    }?.value ?: attributes.firstOrNull { it.localName == localName }?.value
+
+internal fun XmlElement.xmlLanguage(): String? =
+    attributes.firstOrNull {
+        it.localName == LANG && (it.namespaceUri == XML_NAMESPACE || it.namespaceUri.isEmpty())
+    }?.value
+
+internal fun XmlElement.timeAttribute(name: String): Long? = attribute(name)?.let(::parseTtmlTime)
+
+internal sealed interface XmlNode
+
+internal class XmlText(val value: String) : XmlNode
+
+internal class XmlElement(
+    val localName: String,
+    val attributes: List<XmlAttribute>,
+    val parent: XmlElement?,
+) : XmlNode {
+    val children: MutableList<XmlNode> = mutableListOf()
+}
+
+internal data class XmlAttribute(
+    val namespaceUri: String,
+    val localName: String,
+    val value: String,
+)
+
+internal const val TTML_NAMESPACE = "http://www.w3.org/ns/ttml"
+internal const val XML_NAMESPACE = "http://www.w3.org/XML/1998/namespace"
+internal const val LANG = "lang"
