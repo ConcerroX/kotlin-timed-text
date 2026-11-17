@@ -11,9 +11,10 @@ internal fun parseTtml(text: String, options: TtmlParseOptions): TtmlDocument {
     }
 
     val language = root.xmlLanguage()
-    val context = ParseContext(options.appleExtensions, parseTtmlTiming(root))
+    val timing = parseTtmlTiming(root)
+    val context = ParseContext(options.appleExtensions, TtmlTimingResolver(root, timing))
     val drafts = ArrayList<LineDraft>()
-    root.collectContainerLines(language, 0L, null, false, context, drafts)
+    root.collectContainerLines(language, false, context, drafts)
     val sidecar = if (options.appleExtensions) parseAppleSidecar(root) else AppleSidecar(emptyMap(), emptyMap())
 
     return TtmlDocument(
@@ -29,48 +30,21 @@ internal fun parseTtml(text: String, options: TtmlParseOptions): TtmlDocument {
 
 private fun XmlElement.collectContainerLines(
     inheritedLanguage: String?,
-    parentBeginMs: Long,
-    parentEndMs: Long?,
     inheritedSpacePreserve: Boolean,
     context: ParseContext,
     output: MutableList<LineDraft>,
 ) {
-    val children = children.filterIsInstance<XmlElement>()
-    val intervals = children.map { it.interval(parentBeginMs, parentEndMs, context) }
-
-    children.forEachIndexed { index, child ->
-        val interval = intervals[index]
-        val nextSiblingBegin = intervals.drop(index + 1).firstNotNullOfOrNull { it.beginMs }
-        val endMs = (interval.endMs ?: nextSiblingBegin)?.coerceAtLeast(interval.beginMs) ?: parentEndMs
+    children.filterIsInstance<XmlElement>().forEach { child ->
+        val beginMs = context.resolver.beginOf(child)
+        val endMs = context.resolver.endOf(child)
         val language = child.xmlLanguage() ?: inheritedLanguage
         val preserve = child.xmlSpacePreserve() ?: inheritedSpacePreserve
         if (child.localName == ELEMENT_P) {
-            output += child.buildLine(interval.beginMs, endMs, language, preserve, context)
+            output += child.buildLine(beginMs, endMs, language, preserve, context)
         } else {
-            child.collectContainerLines(language, interval.beginMs, endMs, preserve, context, output)
+            child.collectContainerLines(language, preserve, context, output)
         }
     }
-}
-
-private data class Interval(
-    val beginMs: Long,
-    val endMs: Long?,
-)
-
-private fun XmlElement.interval(
-    parentBeginMs: Long,
-    parentEndMs: Long?,
-    context: ParseContext,
-): Interval {
-    val explicitBegin = timeAttribute(ATTRIBUTE_BEGIN, context.timing)
-    val beginMs = (explicitBegin ?: parentBeginMs).coerceAtLeast(parentBeginMs)
-    val explicitEnd = timeAttribute(ATTRIBUTE_END, context.timing)
-    val duration = timeAttribute(ATTRIBUTE_DUR, context.timing)
-    val rawEnd = explicitEnd ?: duration?.let { beginMs + it }
-    val endMs = rawEnd
-        ?.coerceAtMost(parentEndMs ?: rawEnd)
-        ?.coerceAtLeast(beginMs)
-    return Interval(beginMs, endMs)
 }
 
 private fun XmlElement.buildLine(

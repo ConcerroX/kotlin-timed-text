@@ -7,9 +7,9 @@ internal fun XmlElement.hasStructuredDescendant(context: ParseContext): Boolean 
     }
 
 private fun XmlElement.isStructured(context: ParseContext): Boolean =
-    timeAttribute(ATTRIBUTE_BEGIN, context.timing) != null ||
-        timeAttribute(ATTRIBUTE_END, context.timing) != null ||
-        timeAttribute(ATTRIBUTE_DUR, context.timing) != null ||
+    context.resolver.timeAttribute(this, ATTRIBUTE_BEGIN) != null ||
+        context.resolver.timeAttribute(this, ATTRIBUTE_END) != null ||
+        context.resolver.timeAttribute(this, ATTRIBUTE_DUR) != null ||
         ttmAttribute(ATTRIBUTE_ROLE) != null ||
         ttmAttribute(ATTRIBUTE_AGENT) != null
 

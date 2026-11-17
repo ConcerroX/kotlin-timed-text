@@ -71,9 +71,6 @@ internal fun XmlElement.xmlLanguage(): String? =
 internal fun XmlAttribute.isXmlLanguage(): Boolean =
     localName == LANG && (namespaceUri == XML_NAMESPACE || namespaceUri.isEmpty())
 
-internal fun XmlElement.timeAttribute(name: String, timing: TtmlTiming = TtmlTiming.DEFAULT): Long? =
-    attribute(name)?.let { parseTtmlTime(it, timing) }
-
 internal fun XmlElement.parameterAttribute(localName: String): String? =
     attributes.firstOrNull {
         it.localName == localName && it.namespaceUri == TTP_NAMESPACE

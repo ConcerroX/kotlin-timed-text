@@ -497,6 +497,33 @@ class TtmlParserTest {
     }
 
     @Test
+    fun resolvesSyncbaseBeginAndEnd() {
+        val lines = TtmlDocument.parse(
+            "<tt xmlns=\"$TTML_NAMESPACE\"><body><div>" +
+                "<p xml:id=\"a\" begin=\"1s\" end=\"2s\">A</p>" +
+                "<p begin=\"a.end+1s\" end=\"a.end+3s\">B</p>" +
+                "</div></body></tt>",
+        ).lines
+
+        assertEquals(1_000L, lines[0].beginMs)
+        assertEquals(3_000L, lines[1].beginMs)
+        assertEquals(5_000L, lines[1].endMs)
+    }
+
+    @Test
+    fun handlesSyncbaseCyclesWithoutHanging() {
+        val document = TtmlDocument.parse(
+            "<tt xmlns=\"$TTML_NAMESPACE\"><body><div>" +
+                "<p xml:id=\"a\" begin=\"b.begin\" end=\"1s\">A</p>" +
+                "<p xml:id=\"b\" begin=\"a.begin\" end=\"1s\">B</p>" +
+                "</div></body></tt>",
+        )
+
+        assertEquals(2, document.lines.size)
+        assertTrue(document.lines.all { it.beginMs >= 0 })
+    }
+
+    @Test
     fun rejectsNonTtmlRoot() {
         assertFailsWith<TtmlParseException> { TtmlDocument.parse("<foo/>") }
     }

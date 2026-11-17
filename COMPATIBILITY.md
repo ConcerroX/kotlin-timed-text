@@ -118,7 +118,8 @@ parent end, and `end` takes precedence when both `end` and `dur` are present.
    translations/transliterations are linked by `itunes:key` behind
    `TtmlParseOptions(appleExtensions = true)`. Remaining Apple work:
    `itunes:timing` and `itunes:song-part`.
-2. **Deferred TTML1 items**: syncbase timing.
+2. **Release engineering**: GitHub repository, Linux CI, Maven Central and
+   published Dokka docs.
 3. **LRC tolerance**: decide whether whitespace inside tags and 3-digit seconds
    are worth supporting. They are de facto variants, not part of the written
    standard.
