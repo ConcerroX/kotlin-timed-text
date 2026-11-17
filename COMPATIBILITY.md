@@ -96,7 +96,7 @@ Accepted:
 
 - standard tags, multiple line timestamps, `[mm:ss]`, `[mm:ss.x]`,
   `[mm:ss.xx]`, `[mm:ss.xxx]`, `[mm:ss:xx]`
-- A2 `<mm:ss.xx>` word timing when `enhanced = true`
+- A2 `<mm:ss.xx>` word timing when `LrcParseOptions(enhanced = true)` is used
 
 Rejected or different from common implementations:
 
@@ -120,3 +120,9 @@ parent end, and `end` takes precedence when both `end` and `dur` are present.
 2. **LRC tolerance**: decide whether whitespace inside tags and 3-digit seconds
    are worth supporting. They are de facto variants, not part of the written
    standard.
+
+The optional Apple layer is complete under
+`TtmlParseOptions(appleExtensions = true)`: auxiliary text filtering, sidecar
+translations/transliterations, `itunes:key`, `itunes:timing` and
+`itunes:song-part`. The formats module reports these as
+`TimedTextExtension` values.

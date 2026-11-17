@@ -2,7 +2,8 @@
 
 Kotlin Multiplatform timed text parsing for lyrics and subtitles.
 
-Current scope: standard LRC, opt-in Enhanced LRC (LRC A2), and read-only core W3C TTML.
+Current scope: standard LRC, opt-in Enhanced LRC (LRC A2), read-only core W3C
+TTML, and a detection facade that reports the format and detected extensions.
 
 ## Modules
 
@@ -11,11 +12,28 @@ Current scope: standard LRC, opt-in Enhanced LRC (LRC A2), and read-only core W3
 | `kotlin-timed-text-core` | Format-neutral document and line model with time lookup |
 | `kotlin-timed-text-lrc` | Standard and Enhanced LRC parser and writer |
 | `kotlin-timed-text-ttml` | Read-only W3C TTML core parser |
+| `kotlin-timed-text-formats` | LRC/TTML detection and unified parse result |
 
 LRC parsing has no third-party runtime dependencies. The TTML module depends on
 XmlUtil core (Apache-2.0) for XML parsing.
 
 ## Usage
+
+Detect and parse either format:
+
+```kotlin
+val text = TimedText.parse(source) ?: return
+println(text.format)       // LRC or TTML
+println(text.extensions)   // LRC_ENHANCED, TTML_APPLE_..., ...
+
+val line = text.lineAt(playerPositionMs)
+when (text) {
+    is LrcTimedText -> println(text.lrc.metadata.title)
+    is TtmlTimedText -> println(text.ttml.metadata.title)
+}
+```
+
+Use a format module directly when the format is already known:
 
 ```kotlin
 val lrc = LrcDocument.parse(text)
@@ -38,9 +56,10 @@ val serialized = lrc.toLrc()
   lyrics appear sooner; `lineAt` applies it to the playback position.
 - Lines without a timestamp are ignored.
 - Line content is plain text by default. Enhanced LRC (LRC A2) word timing is
-  opt-in: `LrcDocument.parse(text, enhanced = true)` reads inline `<mm:ss.xx>`
-  markers as spans, and `toLrc(enhanced = true)` writes them back. With the
-  default `enhanced = false`, those markers remain part of the text.
+  opt-in: `LrcDocument.parse(text, LrcParseOptions(enhanced = true))` reads
+  inline `<mm:ss.xx>` markers as spans, and `toLrc(LrcFormatOptions(enhanced =
+  true))` writes them back. With the default options those markers remain part
+  of the text.
 
 ### TTML behavior
 
@@ -88,11 +107,32 @@ val word = ttml.spanAt(playerPositionMs)
   but leaves their text out of `line.text`. With the default options their text
   stays in the line.
 - In the same opt-in mode, `iTunesMetadata` translations and transliterations
-  are parsed and exposed through `TtmlDocument.translations` and
+  are exposed through `TtmlDocument.apple?.translations` and
   `transliterations`, keyed by `line.id` (the `itunes:key`). `itunes:timing` is
-  exposed as `TtmlDocument.timingMode`, and `itunes:song-part` is inherited into
-  `line.songPart`.
+  exposed as `TtmlDocument.apple?.timingMode`, and `itunes:song-part` is
+  inherited into `line.extensions.apple?.songPart`.
+- `TtmlDocument.durationMs` exposes the document duration from the `tt`/`body`
+  interval, falling back to the last line end.
 - Malformed XML or a missing `tt` root throws `TtmlParseException`.
+
+### Errors
+
+- `LrcDocument.parse` ignores unparseable lines by default.
+  `LrcParseOptions(strict = true)` throws `LrcParseException` instead.
+- `TtmlDocument.parse` throws `TtmlParseException` for malformed XML or a
+  missing `tt` root.
+- `TimedText.parse` returns null when the text looks like neither format.
+
+### Encoding
+
+All APIs take a `String`. Decoding bytes is the caller's responsibility; the
+library does not guess between UTF-8, UTF-16, GBK or other encodings.
+
+### Invariants
+
+Parsers return normalized documents. For manually built data, call
+`TimedTextDocument.normalized()` before using `lineAt` or `spanAt`, which rely on
+sorted lines and spans.
 
 ## Prior art
 
