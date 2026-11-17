@@ -23,6 +23,11 @@ class TtmlSampleReportTest {
         var linesWithoutEnd = 0
         var documentsWithXmlSpace = 0
         var documentsWithRoles = 0
+        var documentsWithTranslations = 0
+        var documentsWithTransliterations = 0
+        var translationTracks = 0
+        var transliterationTracks = 0
+        var linesWithId = 0
         var maxSourceLength = 0L
         val failures = mutableListOf<String>()
         val roleExamples = mutableListOf<String>()
@@ -54,6 +59,17 @@ class TtmlSampleReportTest {
             linesWithNewline += document.lines.count { '\n' in it.text }
             linesWithPadding += document.lines.count { it.text != it.text.trim() }
             linesWithoutEnd += document.lines.count { it.endMs == null }
+
+            val apple = TtmlDocument.parse(source, TtmlParseOptions(appleExtensions = true))
+            if (apple.translations.isNotEmpty()) {
+                documentsWithTranslations++
+                translationTracks += apple.translations.values.sumOf { it.size }
+            }
+            if (apple.transliterations.isNotEmpty()) {
+                documentsWithTransliterations++
+                transliterationTracks += apple.transliterations.values.sumOf { it.size }
+            }
+            linesWithId += apple.lines.count { it.id != null }
         }
 
         val report = buildString {
@@ -68,6 +84,9 @@ class TtmlSampleReportTest {
             appendLine("lines without derived end: $linesWithoutEnd")
             appendLine("documents using xml:space: $documentsWithXmlSpace")
             appendLine("documents using x-bg/x-roman/x-translation: $documentsWithRoles")
+            appendLine("lines with a source id: $linesWithId")
+            appendLine("documents with sidecar translations: $documentsWithTranslations, tracks: $translationTracks")
+            appendLine("documents with sidecar transliterations: $documentsWithTransliterations, tracks: $transliterationTracks")
             appendLine("largest source: $maxSourceLength chars")
             if (failures.isNotEmpty()) {
                 appendLine()

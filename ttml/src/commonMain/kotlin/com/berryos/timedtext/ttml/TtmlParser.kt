@@ -13,12 +13,16 @@ internal fun parseTtml(text: String, options: TtmlParseOptions): TtmlDocument {
     val language = root.xmlLanguage()
     val drafts = ArrayList<LineDraft>()
     root.collectLines(language, 0L, null, options.appleExtensions, drafts)
+    val sidecar = if (options.appleExtensions) parseAppleSidecar(root) else AppleSidecar(emptyMap(), emptyMap())
+
     return TtmlDocument(
         document = TimedTextDocument(resolveLines(drafts)),
         language = language,
         source = text,
         rootAttributes = root.sourceAttributes(excludeLanguage = true),
         metadata = parseMetadata(root),
+        translations = sidecar.translations,
+        transliterations = sidecar.transliterations,
     )
 }
 
@@ -61,7 +65,8 @@ private fun XmlElement.buildLine(
         language = language,
         role = ttmAttribute(ATTRIBUTE_ROLE),
         agentId = ttmAttribute(ATTRIBUTE_AGENT),
-        attributes = sourceAttributes(excludeLanguage = true),
+        id = itunesAttribute(ATTRIBUTE_ITUNES_KEY) ?: xmlId(),
+        attributes = sourceAttributes(excludeLanguage = true, excludeIdentifiers = true),
     )
 }
 
@@ -141,20 +146,29 @@ private fun resolveLines(drafts: List<LineDraft>): List<TimedTextLine> {
             attributes = draft.attributes,
             role = draft.role,
             agentId = draft.agentId,
+            id = draft.id,
         )
     }
 }
 
-private fun XmlElement.sourceAttributes(excludeLanguage: Boolean): Map<String, String> =
+private fun XmlElement.sourceAttributes(
+    excludeLanguage: Boolean,
+    excludeIdentifiers: Boolean = false,
+): Map<String, String> =
     attributes.filterNot { attribute ->
         attribute.localName in TIMING_ATTRIBUTES ||
             attribute.isTtmlMetadataAttribute() ||
-            (excludeLanguage && attribute.isXmlLanguage())
+            (excludeLanguage && attribute.isXmlLanguage()) ||
+            (excludeIdentifiers && attribute.isIdentifierAttribute())
     }.associate { it.qualifiedName to it.value }
 
 private fun XmlAttribute.isTtmlMetadataAttribute(): Boolean =
     (localName == ATTRIBUTE_ROLE || localName == ATTRIBUTE_AGENT) &&
         (namespaceUri == TTM_NAMESPACE || namespaceUri.isEmpty())
+
+private fun XmlAttribute.isIdentifierAttribute(): Boolean =
+    (localName == ID && (namespaceUri == XML_NAMESPACE || namespaceUri.isEmpty())) ||
+        (localName == ATTRIBUTE_ITUNES_KEY && namespaceUri == ITUNES_NAMESPACE)
 
 private class LineDraft(
     val beginMs: Long,
@@ -164,6 +178,7 @@ private class LineDraft(
     val language: String?,
     val role: String?,
     val agentId: String?,
+    val id: String?,
     val attributes: Map<String, String>,
 )
 
@@ -178,3 +193,4 @@ private const val ATTRIBUTE_END = "end"
 private const val ATTRIBUTE_DUR = "dur"
 private const val ATTRIBUTE_ROLE = "role"
 private const val ATTRIBUTE_AGENT = "agent"
+private const val ATTRIBUTE_ITUNES_KEY = "key"

@@ -53,6 +53,8 @@ public data class TimedTextDocument(
  *
  * [role] and [agentId] carry the TTML `ttm:role` and `ttm:agent` values when
  * present. Other formats leave them null.
+ *
+ * [id] is the source identifier, such as a TTML `xml:id` or `itunes:key`.
  */
 public data class TimedTextLine(
     public val beginMs: Long,
@@ -63,6 +65,7 @@ public data class TimedTextLine(
     public val attributes: Map<String, String> = emptyMap(),
     public val role: String? = null,
     public val agentId: String? = null,
+    public val id: String? = null,
 ) {
     /**
      * Returns the last span whose [TimedTextSpan.beginMs] is at or before [timeMs],

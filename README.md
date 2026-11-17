@@ -75,8 +75,11 @@ val word = ttml.spanAt(playerPositionMs)
   TtmlParseOptions(appleExtensions = true))` keeps spans whose role is
   `x-translation`, `x-roman` or `x-bg` as spans with their role and attributes,
   but leaves their text out of `line.text`. With the default options their text
-  stays in the line. `iTunesMetadata` sidecar translations and `itunes:key` are
-  not parsed yet.
+  stays in the line.
+- In the same opt-in mode, `iTunesMetadata` translations and transliterations
+  are parsed and exposed through `TtmlDocument.translations` and
+  `transliterations`, keyed by `line.id` (the `itunes:key`). `itunes:timing` and
+  `itunes:song-part` are not interpreted.
 - Malformed XML or a missing `tt` root throws `TtmlParseException`.
 
 ## Prior art

@@ -42,6 +42,9 @@ Reports are written to each module's `build/sample-report-*.txt`.
 | Lines without derived end | 0 |
 | Files using `xml:space` | 0 |
 | Files using `x-bg` / `x-roman` / `x-translation` | 166 |
+| Lines with a source id (`itunes:key` / `xml:id`) | 11,934 |
+| Files with sidecar translations | 12 (1,105 tracks) |
+| Files with sidecar transliterations | 14 (562 tracks) |
 
 The sampled database is compact XML with no pretty-printing inside `<p>`, so
 whitespace pollution did not appear in this corpus. That does not remove the
@@ -71,8 +74,9 @@ of the main line text. Synthetic example:
 Currently produces line text `Maintranslated` with a span whose role is
 `x-translation` by default. With `TtmlParseOptions(appleExtensions = true)`, the
 auxiliary text is excluded from `line.text` while the role-carrying span remains
-available. `iTunesMetadata` sidecar translations and `itunes:key` linkage are
-still pending.
+available. In the same mode, `iTunesMetadata` translations and transliterations
+are linked to lines by `itunes:key` (`line.id`). `itunes:timing` and
+`itunes:song-part` are still not interpreted.
 
 ## LRC results
 
@@ -105,9 +109,10 @@ Rejected or different from common implementations:
 ## Suggested order
 
 1. **Optional Apple semantics**: inline `x-translation`, `x-roman` and `x-bg`
-   tracks are separated from the main line text behind
-   `TtmlParseOptions(appleExtensions = true)`. Remaining work: `iTunesMetadata`
-   sidecar translations and `itunes:key` linkage.
+   tracks are separated from the main line text, and `iTunesMetadata` sidecar
+   translations/transliterations are linked by `itunes:key` behind
+   `TtmlParseOptions(appleExtensions = true)`. Remaining Apple work:
+   `itunes:timing` and `itunes:song-part`.
 2. **TTML1 whitespace**: `xml:space` handling and pretty-printed documents.
 3. **LRC tolerance**: decide whether whitespace inside tags and 3-digit seconds
    are worth supporting. They are de facto variants, not part of the written

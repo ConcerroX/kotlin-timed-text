@@ -29,6 +29,7 @@ class LrcParserTest {
         assertTrue(document.lines[0].attributes.isEmpty())
         assertNull(document.lines[0].role)
         assertNull(document.lines[0].agentId)
+        assertNull(document.lines[0].id)
         assertEquals(2_500L, document.lines[1].beginMs)
         assertNull(document.lines[1].endMs)
     }

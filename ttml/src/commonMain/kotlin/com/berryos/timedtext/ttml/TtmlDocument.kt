@@ -26,6 +26,16 @@ public data class TtmlDocument(
     public val rootAttributes: Map<String, String> = emptyMap(),
     /** W3C TTML1 metadata from `head/metadata`. */
     public val metadata: TtmlMetadata = TtmlMetadata(),
+    /**
+     * Apple `iTunesMetadata` translations keyed by line id (`itunes:key`).
+     * Empty unless [TtmlParseOptions.appleExtensions] is enabled.
+     */
+    public val translations: Map<String, List<TtmlTextTrack>> = emptyMap(),
+    /**
+     * Apple `iTunesMetadata` transliterations keyed by line id (`itunes:key`).
+     * Empty unless [TtmlParseOptions.appleExtensions] is enabled.
+     */
+    public val transliterations: Map<String, List<TtmlTextTrack>> = emptyMap(),
 ) {
     /** Timed lines, sorted by [TimedTextLine.beginMs]. */
     public val lines: List<TimedTextLine> get() = document.lines
@@ -69,4 +79,10 @@ public data class TtmlAgent(
     public val id: String,
     public val type: String? = null,
     public val names: List<String> = emptyList(),
+)
+
+/** One Apple translation or transliteration text linked to a line id. */
+public data class TtmlTextTrack(
+    public val language: String? = null,
+    public val text: String,
 )

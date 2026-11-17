@@ -284,6 +284,42 @@ class TtmlParserTest {
     }
 
     @Test
+    fun parsesAppleSidecarWhenEnabled() {
+        val source = """
+            <tt xmlns="$TTML_NAMESPACE" xmlns:ttm="$TTM_NAMESPACE" xmlns:itunes="$ITUNES_NAMESPACE">
+              <head>
+                <iTunesMetadata xmlns="$ITUNES_NAMESPACE">
+                  <translations>
+                    <translation xml:lang="zh-CN"><text for="L1">translated</text></translation>
+                  </translations>
+                  <transliterations>
+                    <transliteration xml:lang="ja-Latn"><text for="L1">romaji</text></transliteration>
+                  </transliterations>
+                </iTunesMetadata>
+              </head>
+              <body>
+                <div>
+                  <p begin="0s" end="1s" itunes:key="L1">Line</p>
+                </div>
+              </body>
+            </tt>
+        """.trimIndent()
+
+        val plain = TtmlDocument.parse(source)
+        assertEquals("L1", plain.lines.single().id)
+        assertTrue(plain.translations.isEmpty())
+        assertTrue(plain.transliterations.isEmpty())
+
+        val apple = TtmlDocument.parse(source, TtmlParseOptions(appleExtensions = true))
+        val line = apple.lines.single()
+
+        assertEquals("L1", line.id)
+        assertFalse("itunes:key" in line.attributes)
+        assertEquals(listOf(TtmlTextTrack("zh-CN", "translated")), apple.translations["L1"])
+        assertEquals(listOf(TtmlTextTrack("ja-Latn", "romaji")), apple.transliterations["L1"])
+    }
+
+    @Test
     fun rejectsNonTtmlRoot() {
         assertFailsWith<TtmlParseException> { TtmlDocument.parse("<foo/>") }
     }
@@ -300,5 +336,6 @@ class TtmlParserTest {
     private companion object {
         const val TTML_NAMESPACE = "http://www.w3.org/ns/ttml"
         const val TTM_NAMESPACE = "http://www.w3.org/ns/ttml#metadata"
+        const val ITUNES_NAMESPACE = "http://music.apple.com/lyric-ttml-internal"
     }
 }
