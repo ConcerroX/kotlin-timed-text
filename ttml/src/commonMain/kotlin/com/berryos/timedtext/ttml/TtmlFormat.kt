@@ -14,6 +14,10 @@ public object TtmlFormat : TimedTextParser {
     }
 
     public override fun parse(text: String): TimedText? = TtmlDocument.parse(text)
+
+    /** Parses with explicit options. */
+    public fun parse(text: String, options: TtmlParseOptions): TtmlDocument =
+        TtmlDocument.parse(text, options)
 }
 
 private const val BOM = "﻿"

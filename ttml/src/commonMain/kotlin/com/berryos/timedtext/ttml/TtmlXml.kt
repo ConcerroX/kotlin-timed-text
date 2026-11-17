@@ -112,10 +112,10 @@ internal class XmlAttribute(
     val qualifiedName: String get() = if (prefix.isEmpty()) localName else "$prefix:$localName"
 }
 
-internal const val TTML_NAMESPACE = "http://www.w3.org/ns/ttml"
-internal const val TTM_NAMESPACE = "http://www.w3.org/ns/ttml#metadata"
-internal const val TTP_NAMESPACE = "http://www.w3.org/ns/ttml#parameter"
-internal const val XML_NAMESPACE = "http://www.w3.org/XML/1998/namespace"
+internal const val TTML_NAMESPACE = TtmlNamespaces.TTML
+internal const val TTM_NAMESPACE = TtmlNamespaces.TTM
+internal const val TTP_NAMESPACE = TtmlNamespaces.TTP
+internal const val XML_NAMESPACE = TtmlNamespaces.XML
 internal const val LANG = "lang"
 internal const val ID = "id"
 internal const val ELEMENT_BR = "br"

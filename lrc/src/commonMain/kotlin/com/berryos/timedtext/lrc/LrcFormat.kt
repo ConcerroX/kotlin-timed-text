@@ -12,6 +12,10 @@ public object LrcFormat : TimedTextParser {
         TIME_TAG.containsMatchIn(text) || ID_TAG.containsMatchIn(text)
 
     public override fun parse(text: String): TimedText? = LrcDocument.parse(text)
+
+    /** Parses with explicit options. */
+    public fun parse(text: String, options: LrcParseOptions): LrcDocument =
+        LrcDocument.parse(text, options)
 }
 
 private val TIME_TAG = Regex("\\[\\d{1,5}:\\d{1,2}(?:[.:]\\d{1,3})?\\]")

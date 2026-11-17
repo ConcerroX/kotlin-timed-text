@@ -39,6 +39,17 @@ when (text) {
 constants live in the format modules (`LrcFormat`, `TtmlFormat`, `LrcExtensions`,
 `TtmlExtensions`), and third-party formats define their own.
 
+The reader uses default options. For format-specific options, detect first and
+parse through the format object:
+
+```kotlin
+val parsed = when (reader.detect(source)) {
+    LrcFormat.format -> LrcFormat.parse(source, LrcParseOptions(enhanced = true))
+    TtmlFormat.format -> TtmlFormat.parse(source, TtmlParseOptions(appleExtensions = true))
+    else -> null
+}
+```
+
 Use a format module directly when the format is already known:
 
 ```kotlin
@@ -102,7 +113,9 @@ val word = ttml.spanAt(playerPositionMs)
 - Unmodeled data is preserved as raw data: `TtmlDocument.source` keeps the
   original XML, `TtmlDocument.rootAttributes` holds unmodeled root attributes,
   and lines and spans expose their remaining attributes through `attributes`,
-  keyed by `TimedTextAttribute(namespaceUri, localName)`.
+  keyed by `TimedTextAttribute(namespaceUri, localName)`. Use the two-argument
+  lookup for brevity: `attributes["", "style"]`,
+  `attributes[TtmlNamespaces.TTS, "color"]`.
 - Styling (`tts:*`), regions and layout, TTML profiles, animations, frames and
   ticks timing, and application-specific extensions (Apple `itunes:*`, sidecar
   translations) are not interpreted; they remain available through the source

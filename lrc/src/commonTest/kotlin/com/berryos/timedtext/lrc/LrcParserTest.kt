@@ -101,6 +101,16 @@ class LrcParserTest {
     }
 
     @Test
+    fun formatHandlerParsesWithOptions() {
+        val document = LrcFormat.parse(
+            "[00:01.00]<00:02.00>Hello",
+            LrcParseOptions(enhanced = true),
+        )
+
+        assertEquals(1, document.lines.single().spans.size)
+    }
+
+    @Test
     fun strictModeRejectsUnknownLines() {
         assertFailsWith<LrcParseException> {
             LrcDocument.parse("not a lyric\n[00:01.00]Good", LrcParseOptions(strict = true))

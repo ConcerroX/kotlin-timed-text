@@ -1,6 +1,6 @@
 package com.berryos.timedtext.ttml
 
-internal const val ITUNES_NAMESPACE = "http://music.apple.com/lyric-ttml-internal"
+internal const val ITUNES_NAMESPACE = TtmlNamespaces.ITUNES
 
 internal fun XmlElement.itunesAttribute(localName: String): String? =
     attributes.firstOrNull { it.localName == localName && it.namespaceUri == ITUNES_NAMESPACE }?.value

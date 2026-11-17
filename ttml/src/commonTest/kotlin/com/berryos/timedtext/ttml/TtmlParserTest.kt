@@ -609,6 +609,17 @@ class TtmlParserTest {
     }
 
     @Test
+    fun formatHandlerParsesWithOptions() {
+        val document = TtmlFormat.parse(
+            "<tt xmlns=\"$TTML_NAMESPACE\" xmlns:itunes=\"$ITUNES_NAMESPACE\" itunes:timing=\"Word\">" +
+                "<body><div><p begin=\"0s\" end=\"1s\">Line</p></div></body></tt>",
+            TtmlParseOptions(appleExtensions = true),
+        )
+
+        assertEquals("Word", document.apple?.timingMode)
+    }
+
+    @Test
     fun rejectsNonTtmlRoot() {
         assertFailsWith<TtmlParseException> { TtmlDocument.parse("<foo/>") }
     }
