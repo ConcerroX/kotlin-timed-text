@@ -12,11 +12,18 @@ import com.berryos.timedtext.TimedTextSpan
  * clock-time or offset-time form and `xml:lang` inheritance.
  *
  * Styling, regions, layout, profiles, animations and application-specific
- * extensions are ignored. Read-only: this module does not serialize TTML.
+ * extensions are not interpreted. They remain available through [source] and
+ * through the attribute bags on documents, lines and spans.
+ *
+ * Read-only: this module does not serialize TTML.
  */
 public data class TtmlDocument(
     public val document: TimedTextDocument,
     public val language: String? = null,
+    /** Original XML text, kept so unmodeled parts are not lost. */
+    public val source: String = "",
+    /** Unmodeled attributes on the `tt` root, keyed by qualified name. */
+    public val rootAttributes: Map<String, String> = emptyMap(),
 ) {
     /** Timed lines, sorted by [TimedTextLine.beginMs]. */
     public val lines: List<TimedTextLine> get() = document.lines

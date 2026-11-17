@@ -49,6 +49,7 @@ private fun readAttributes(reader: XmlReader): List<XmlAttribute> {
     for (index in 0 until reader.attributeCount) {
         attributes += XmlAttribute(
             namespaceUri = reader.getAttributeNamespace(index),
+            prefix = reader.getAttributePrefix(index),
             localName = reader.getAttributeLocalName(index),
             value = reader.getAttributeValue(index),
         )
@@ -66,6 +67,9 @@ internal fun XmlElement.xmlLanguage(): String? =
         it.localName == LANG && (it.namespaceUri == XML_NAMESPACE || it.namespaceUri.isEmpty())
     }?.value
 
+internal fun XmlAttribute.isXmlLanguage(): Boolean =
+    localName == LANG && (namespaceUri == XML_NAMESPACE || namespaceUri.isEmpty())
+
 internal fun XmlElement.timeAttribute(name: String): Long? = attribute(name)?.let(::parseTtmlTime)
 
 internal sealed interface XmlNode
@@ -80,11 +84,14 @@ internal class XmlElement(
     val children: MutableList<XmlNode> = mutableListOf()
 }
 
-internal data class XmlAttribute(
+internal class XmlAttribute(
     val namespaceUri: String,
+    val prefix: String,
     val localName: String,
     val value: String,
-)
+) {
+    val qualifiedName: String get() = if (prefix.isEmpty()) localName else "$prefix:$localName"
+}
 
 internal const val TTML_NAMESPACE = "http://www.w3.org/ns/ttml"
 internal const val XML_NAMESPACE = "http://www.w3.org/XML/1998/namespace"

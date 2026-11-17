@@ -47,6 +47,9 @@ public data class TimedTextDocument(
  * timed from [beginMs].
  *
  * [language] is a BCP-47 tag inherited from the source document, when present.
+ *
+ * [attributes] holds format-specific attributes that are not otherwise modeled,
+ * keyed by their qualified name. LRC leaves this empty.
  */
 public data class TimedTextLine(
     public val beginMs: Long,
@@ -54,6 +57,7 @@ public data class TimedTextLine(
     public val text: String,
     public val spans: List<TimedTextSpan> = emptyList(),
     public val language: String? = null,
+    public val attributes: Map<String, String> = emptyMap(),
 ) {
     /**
      * Returns the last span whose [TimedTextSpan.beginMs] is at or before [timeMs],
@@ -83,9 +87,13 @@ public data class TimedTextLine(
  *
  * The span text includes the whitespace displayed with it, so joining all spans
  * reproduces the timed part of [TimedTextLine.text].
+ *
+ * [attributes] holds format-specific attributes that are not otherwise modeled,
+ * keyed by their qualified name. LRC leaves this empty.
  */
 public data class TimedTextSpan(
     public val beginMs: Long,
     public val endMs: Long? = null,
     public val text: String,
+    public val attributes: Map<String, String> = emptyMap(),
 )

@@ -13,7 +13,12 @@ internal fun parseTtml(text: String): TtmlDocument {
     val language = root.xmlLanguage()
     val drafts = ArrayList<LineDraft>()
     root.collectLines(language, 0L, null, drafts)
-    return TtmlDocument(TimedTextDocument(resolveLines(drafts)), language)
+    return TtmlDocument(
+        document = TimedTextDocument(resolveLines(drafts)),
+        language = language,
+        source = text,
+        rootAttributes = root.sourceAttributes(excludeLanguage = true),
+    )
 }
 
 private fun XmlElement.collectLines(
@@ -41,7 +46,7 @@ private fun XmlElement.buildLine(beginMs: Long, endMs: Long?, language: String?)
     val text = StringBuilder()
     val spans = ArrayList<TimedTextSpan>()
     appendContent(text, spans, beginMs)
-    return LineDraft(beginMs, endMs, text.toString(), spans, language)
+    return LineDraft(beginMs, endMs, text.toString(), spans, language, sourceAttributes(excludeLanguage = true))
 }
 
 private fun XmlElement.appendContent(
@@ -86,7 +91,12 @@ private fun XmlElement.appendSpan(
     val spanEnd = explicitEnd ?: duration?.let { spanBegin + it }
     val content = textContent()
     text.append(content)
-    spans += TimedTextSpan(beginMs = spanBegin, endMs = spanEnd, text = content)
+    spans += TimedTextSpan(
+        beginMs = spanBegin,
+        endMs = spanEnd,
+        text = content,
+        attributes = sourceAttributes(excludeLanguage = false),
+    )
 }
 
 private fun XmlElement.textContent(): String {
@@ -115,9 +125,15 @@ private fun resolveLines(drafts: List<LineDraft>): List<TimedTextLine> {
             text = draft.text,
             spans = spans,
             language = draft.language,
+            attributes = draft.attributes,
         )
     }
 }
+
+private fun XmlElement.sourceAttributes(excludeLanguage: Boolean): Map<String, String> =
+    attributes.filterNot { attribute ->
+        attribute.localName in TIMING_ATTRIBUTES || (excludeLanguage && attribute.isXmlLanguage())
+    }.associate { it.qualifiedName to it.value }
 
 private class LineDraft(
     val beginMs: Long,
@@ -125,7 +141,10 @@ private class LineDraft(
     val text: String,
     val spans: List<TimedTextSpan>,
     val language: String?,
+    val attributes: Map<String, String>,
 )
+
+private val TIMING_ATTRIBUTES = setOf(ATTRIBUTE_BEGIN, ATTRIBUTE_END, ATTRIBUTE_DUR)
 
 private const val ELEMENT_TT = "tt"
 private const val ELEMENT_P = "p"

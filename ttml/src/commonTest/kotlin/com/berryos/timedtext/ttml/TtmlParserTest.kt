@@ -3,6 +3,7 @@ package com.berryos.timedtext.ttml
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -160,6 +161,43 @@ class TtmlParserTest {
         assertEquals("two", document.spanAt(1_500)?.text)
         assertEquals("next", document.lineAt(2_500)?.text)
         assertNull(document.lineAt(-1))
+    }
+
+    @Test
+    fun preservesUnmodeledAttributesAndSource() {
+        val source = """
+            <tt xmlns="$TTML_NAMESPACE"
+                xmlns:tts="http://www.w3.org/ns/ttml#styling"
+                xmlns:ttp="http://www.w3.org/ns/ttml#parameter"
+                xmlns:ttm="http://www.w3.org/ns/ttml#metadata"
+                xml:lang="en" ttp:timeBase="media">
+              <body>
+                <div>
+                  <p begin="0s" end="2s" style="s1" region="r1" ttm:agent="v1">
+                    <span begin="0s" end="1s" tts:color="red" ttm:role="x-translation" xml:lang="zh">Text</span>
+                  </p>
+                </div>
+              </body>
+            </tt>
+        """.trimIndent()
+
+        val document = TtmlDocument.parse(source)
+
+        assertEquals(source, document.source)
+        assertEquals("media", document.rootAttributes["ttp:timeBase"])
+        assertFalse("xml:lang" in document.rootAttributes)
+
+        val line = document.lines.single()
+        assertEquals("s1", line.attributes["style"])
+        assertEquals("r1", line.attributes["region"])
+        assertEquals("v1", line.attributes["ttm:agent"])
+        assertFalse("begin" in line.attributes)
+        assertFalse("xml:lang" in line.attributes)
+
+        val span = line.spans.single()
+        assertEquals("red", span.attributes["tts:color"])
+        assertEquals("x-translation", span.attributes["ttm:role"])
+        assertEquals("zh", span.attributes["xml:lang"])
     }
 
     @Test

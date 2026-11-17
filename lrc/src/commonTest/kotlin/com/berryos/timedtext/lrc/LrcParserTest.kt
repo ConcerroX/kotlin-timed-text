@@ -26,6 +26,7 @@ class LrcParserTest {
         assertEquals(1_000L, document.lines[0].beginMs)
         assertEquals(2_500L, document.lines[0].endMs)
         assertEquals("First line", document.lines[0].text)
+        assertTrue(document.lines[0].attributes.isEmpty())
         assertEquals(2_500L, document.lines[1].beginMs)
         assertNull(document.lines[1].endMs)
     }
