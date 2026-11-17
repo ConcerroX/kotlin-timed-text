@@ -262,6 +262,28 @@ class TtmlParserTest {
     }
 
     @Test
+    fun keepsAppleAuxiliaryTracksOutOfMainTextWhenEnabled() {
+        val source = """
+            <tt xmlns="$TTML_NAMESPACE" xmlns:ttm="$TTM_NAMESPACE">
+              <body>
+                <div>
+                  <p begin="0s" end="3s"><span begin="0s" end="1s">Main</span><span ttm:role="x-translation" xml:lang="zh">translated</span><span ttm:role="x-bg">bg</span></p>
+                </div>
+              </body>
+            </tt>
+        """.trimIndent()
+
+        assertEquals("Maintranslatedbg", TtmlDocument.parse(source).lines.single().text)
+
+        val line = TtmlDocument.parse(source, TtmlParseOptions(appleExtensions = true)).lines.single()
+
+        assertEquals("Main", line.text)
+        assertEquals(listOf("x-translation", "x-bg"), line.spans.drop(1).map { it.role })
+        assertEquals("translated", line.spans[1].text)
+        assertEquals("bg", line.spans[2].text)
+    }
+
+    @Test
     fun rejectsNonTtmlRoot() {
         assertFailsWith<TtmlParseException> { TtmlDocument.parse("<foo/>") }
     }

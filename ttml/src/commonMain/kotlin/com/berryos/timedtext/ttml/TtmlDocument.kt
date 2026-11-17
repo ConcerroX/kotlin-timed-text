@@ -43,7 +43,8 @@ public data class TtmlDocument(
          * Throws [TtmlParseException] when the input is not well-formed XML or
          * does not have a `tt` root element.
          */
-        public fun parse(text: String): TtmlDocument = parseTtml(text)
+        public fun parse(text: String, options: TtmlParseOptions = TtmlParseOptions()): TtmlDocument =
+            parseTtml(text, options)
     }
 }
 

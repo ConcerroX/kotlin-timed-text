@@ -69,8 +69,10 @@ of the main line text. Synthetic example:
 ```
 
 Currently produces line text `Maintranslated` with a span whose role is
-`x-translation`. Optional Apple support should later separate these tracks from
-the main lyric text and handle the `iTunesMetadata` sidecar translations.
+`x-translation` by default. With `TtmlParseOptions(appleExtensions = true)`, the
+auxiliary text is excluded from `line.text` while the role-carrying span remains
+available. `iTunesMetadata` sidecar translations and `itunes:key` linkage are
+still pending.
 
 ## LRC results
 
@@ -102,10 +104,10 @@ Rejected or different from common implementations:
 
 ## Suggested order
 
-1. **Optional Apple role semantics**: separate `x-translation`, `x-roman` and
-   `x-bg` content from the main line text and read the `iTunesMetadata` sidecar
-   translations. The standard `ttm` metadata, agents and roles are already
-   modeled.
+1. **Optional Apple semantics**: inline `x-translation`, `x-roman` and `x-bg`
+   tracks are separated from the main line text behind
+   `TtmlParseOptions(appleExtensions = true)`. Remaining work: `iTunesMetadata`
+   sidecar translations and `itunes:key` linkage.
 2. **TTML1 whitespace**: `xml:space` handling and pretty-printed documents.
 3. **LRC tolerance**: decide whether whitespace inside tags and 3-digit seconds
    are worth supporting. They are de facto variants, not part of the written

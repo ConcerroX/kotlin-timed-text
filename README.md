@@ -68,10 +68,15 @@ val word = ttml.spanAt(playerPositionMs)
   and lines and spans expose their remaining attributes through `attributes`,
   keyed by qualified name (`style`, `region`, `tts:color`, ...).
 - Styling (`tts:*`), regions and layout, TTML profiles, animations, frames and
-  ticks timing, and application-specific extensions (Apple `itunes:*`, Apple
-  `x-*` role semantics, sidecar translations) are not interpreted; they remain
-  available through the source and attribute bags. Apple's `x-translation`,
-  `x-roman` and `x-bg` values are stored as ordinary `role` strings for now.
+  ticks timing, and application-specific extensions (Apple `itunes:*`, sidecar
+  translations) are not interpreted; they remain available through the source
+  and attribute bags.
+- Apple auxiliary tracks are opt-in: `TtmlDocument.parse(text,
+  TtmlParseOptions(appleExtensions = true))` keeps spans whose role is
+  `x-translation`, `x-roman` or `x-bg` as spans with their role and attributes,
+  but leaves their text out of `line.text`. With the default options their text
+  stays in the line. `iTunesMetadata` sidecar translations and `itunes:key` are
+  not parsed yet.
 - Malformed XML or a missing `tt` root throws `TtmlParseException`.
 
 ## Prior art
