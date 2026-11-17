@@ -353,6 +353,68 @@ class TtmlParserTest {
     }
 
     @Test
+    fun supportsFrameClockTime() {
+        val line = TtmlDocument.parse(
+            "<tt xmlns=\"$TTML_NAMESPACE\" xmlns:ttp=\"$TTP_NAMESPACE\" ttp:frameRate=\"25\">" +
+                "<body><div><p begin=\"00:00:01:12\" end=\"00:00:02:00\">Line</p></div></body></tt>",
+        ).lines.single()
+
+        assertEquals(1_480L, line.beginMs)
+        assertEquals(2_000L, line.endMs)
+    }
+
+    @Test
+    fun usesDefaultFrameRateWhenUnspecified() {
+        val line = TtmlDocument.parse(
+            "<tt xmlns=\"$TTML_NAMESPACE\"><body><div>" +
+                "<p begin=\"00:00:00:15\" end=\"00:00:01:00\">Line</p>" +
+                "</div></body></tt>",
+        ).lines.single()
+
+        assertEquals(500L, line.beginMs)
+    }
+
+    @Test
+    fun appliesFrameRateMultiplier() {
+        val line = TtmlDocument.parse(
+            "<tt xmlns=\"$TTML_NAMESPACE\" xmlns:ttp=\"$TTP_NAMESPACE\"" +
+                " ttp:frameRate=\"30\" ttp:frameRateMultiplier=\"1000 1001\">" +
+                "<body><div><p begin=\"00:00:01:30\" end=\"00:00:03:00\">Line</p></div></body></tt>",
+        ).lines.single()
+
+        assertEquals(2_001L, line.beginMs)
+        assertEquals(3_000L, line.endMs)
+    }
+
+    @Test
+    fun supportsSubFrames() {
+        val line = TtmlDocument.parse(
+            "<tt xmlns=\"$TTML_NAMESPACE\" xmlns:ttp=\"$TTP_NAMESPACE\"" +
+                " ttp:frameRate=\"25\" ttp:subFrameRate=\"2\">" +
+                "<body><div><p begin=\"00:00:01:12.1\" end=\"00:00:02:00\">Line</p></div></body></tt>",
+        ).lines.single()
+
+        assertEquals(1_500L, line.beginMs)
+    }
+
+    @Test
+    fun supportsFrameAndTickOffsets() {
+        val frames = TtmlDocument.parse(
+            "<tt xmlns=\"$TTML_NAMESPACE\" xmlns:ttp=\"$TTP_NAMESPACE\" ttp:frameRate=\"25\">" +
+                "<body><div><p begin=\"2f\" end=\"100f\">Line</p></div></body></tt>",
+        ).lines.single()
+        assertEquals(80L, frames.beginMs)
+        assertEquals(4_000L, frames.endMs)
+
+        val ticks = TtmlDocument.parse(
+            "<tt xmlns=\"$TTML_NAMESPACE\" xmlns:ttp=\"$TTP_NAMESPACE\" ttp:tickRate=\"100\">" +
+                "<body><div><p begin=\"150t\" end=\"250t\">Line</p></div></body></tt>",
+        ).lines.single()
+        assertEquals(1_500L, ticks.beginMs)
+        assertEquals(2_500L, ticks.endMs)
+    }
+
+    @Test
     fun rejectsNonTtmlRoot() {
         assertFailsWith<TtmlParseException> { TtmlDocument.parse("<foo/>") }
     }
@@ -369,6 +431,7 @@ class TtmlParserTest {
     private companion object {
         const val TTML_NAMESPACE = "http://www.w3.org/ns/ttml"
         const val TTM_NAMESPACE = "http://www.w3.org/ns/ttml#metadata"
+        const val TTP_NAMESPACE = "http://www.w3.org/ns/ttml#parameter"
         const val ITUNES_NAMESPACE = "http://music.apple.com/lyric-ttml-internal"
     }
 }

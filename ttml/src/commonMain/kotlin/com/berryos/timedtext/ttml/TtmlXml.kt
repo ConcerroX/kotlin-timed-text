@@ -71,7 +71,15 @@ internal fun XmlElement.xmlLanguage(): String? =
 internal fun XmlAttribute.isXmlLanguage(): Boolean =
     localName == LANG && (namespaceUri == XML_NAMESPACE || namespaceUri.isEmpty())
 
-internal fun XmlElement.timeAttribute(name: String): Long? = attribute(name)?.let(::parseTtmlTime)
+internal fun XmlElement.timeAttribute(name: String, timing: TtmlTiming = TtmlTiming.DEFAULT): Long? =
+    attribute(name)?.let { parseTtmlTime(it, timing) }
+
+internal fun XmlElement.parameterAttribute(localName: String): String? =
+    attributes.firstOrNull {
+        it.localName == localName && it.namespaceUri == TTP_NAMESPACE
+    }?.value ?: attributes.firstOrNull {
+        it.localName == localName && it.namespaceUri.isEmpty()
+    }?.value
 
 internal fun XmlElement.ttmAttribute(localName: String): String? =
     attributes.firstOrNull {
@@ -109,6 +117,7 @@ internal class XmlAttribute(
 
 internal const val TTML_NAMESPACE = "http://www.w3.org/ns/ttml"
 internal const val TTM_NAMESPACE = "http://www.w3.org/ns/ttml#metadata"
+internal const val TTP_NAMESPACE = "http://www.w3.org/ns/ttml#parameter"
 internal const val XML_NAMESPACE = "http://www.w3.org/XML/1998/namespace"
 internal const val LANG = "lang"
 internal const val ID = "id"

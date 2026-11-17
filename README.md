@@ -51,8 +51,11 @@ val word = ttml.spanAt(playerPositionMs)
 ```
 
 - Supported structure: `tt`, `head`, `body`, `div`, `p`, `span` and `br`.
-- `begin`, `end` and `dur` accept clock-time (`hh:mm:ss.mmm`, `mm:ss.mmm`) and
-  offset-time (`1.5s`, `2500ms`, `2m`, `1h`).
+- `begin`, `end` and `dur` accept clock-time (`hh:mm:ss.mmm`, `mm:ss.mmm`),
+  clock-time with frames (`hh:mm:ss:ff.sub`), and offset-time (`1.5s`, `2500ms`,
+  `2m`, `1h`, `30f`, `150t`).
+- `ttp:frameRate`, `ttp:frameRateMultiplier`, `ttp:subFrameRate` and
+  `ttp:tickRate` are read from the root. Only the media time base is supported.
 - Inline timed `span` elements become word-level spans. Untimed spans and text
   remain part of the line text.
 - Missing line ends derive from the next line; missing span ends derive from the
