@@ -1,6 +1,9 @@
 package com.berryos.timedtext.lrc
 
+import com.berryos.timedtext.TimedText
 import com.berryos.timedtext.TimedTextDocument
+import com.berryos.timedtext.TimedTextExtension
+import com.berryos.timedtext.TimedTextFormat
 import com.berryos.timedtext.TimedTextLine
 import com.berryos.timedtext.TimedTextSpan
 
@@ -13,11 +16,14 @@ import com.berryos.timedtext.TimedTextSpan
  * milliseconds.
  */
 public data class LrcDocument(
-    public val document: TimedTextDocument,
+    public override val document: TimedTextDocument,
     public val metadata: LrcMetadata = LrcMetadata(),
-) {
+    public override val extensions: Set<TimedTextExtension> = emptySet(),
+) : TimedText {
     /** Timed lines, sorted by [TimedTextLine.beginMs]. */
-    public val lines: List<TimedTextLine> get() = document.lines
+    public override val lines: List<TimedTextLine> get() = document.lines
+
+    public override val format: TimedTextFormat get() = TimedTextFormat.LRC
 
     /** Overall timestamp adjustment from the `offset` tag. */
     public val offsetMs: Long get() = metadata.offsetMs
@@ -28,13 +34,13 @@ public data class LrcDocument(
      * A positive [offsetMs] makes lyrics appear sooner, so it is added to the
      * playback time before the lookup.
      */
-    public fun lineAt(timeMs: Long): TimedTextLine? = document.lineAt(timeMs + offsetMs)
+    public override fun lineAt(timeMs: Long): TimedTextLine? = document.lineAt(timeMs + offsetMs)
 
     /**
      * Returns the timed span visible at [timeMs], or null when the active line
      * has no word-level timing.
      */
-    public fun spanAt(timeMs: Long): TimedTextSpan? = document.spanAt(timeMs + offsetMs)
+    public override fun spanAt(timeMs: Long): TimedTextSpan? = document.spanAt(timeMs + offsetMs)
 
     /**
      * Serializes this document back to LRC text.

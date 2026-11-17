@@ -43,6 +43,7 @@ internal fun parseTtml(text: String, options: TtmlParseOptions): TtmlDocument {
                 .firstOrNull { it.localName == ELEMENT_BODY }
                 ?.let(context.resolver::endOf)
             ?: drafts.maxOfOrNull { it.endMs ?: it.beginMs },
+        extensions = detectTtmlExtensions(text),
     )
 }
 

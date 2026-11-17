@@ -1,6 +1,7 @@
 package com.berryos.timedtext.lrc
 
 import com.berryos.timedtext.TimedTextDocument
+import com.berryos.timedtext.TimedTextExtension
 import com.berryos.timedtext.TimedTextLine
 import com.berryos.timedtext.TimedTextSpan
 
@@ -25,7 +26,17 @@ internal fun parseLrc(text: String, options: LrcParseOptions): LrcDocument {
 
     lines.sortBy(TimedTextLine::beginMs)
     val metadata = LrcMetadata(tags.mapValuesTo(linkedMapOf()) { it.value.toList() })
-    return LrcDocument(TimedTextDocument(withEndTimes(lines, metadata.lengthMs)), metadata)
+    return LrcDocument(
+        document = TimedTextDocument(withEndTimes(lines, metadata.lengthMs)),
+        metadata = metadata,
+        extensions = detectLrcExtensions(text),
+    )
+}
+
+internal fun detectLrcExtensions(text: String): Set<TimedTextExtension> {
+    val extensions = linkedSetOf<TimedTextExtension>()
+    if (WORD_TAG.containsMatchIn(text)) extensions += TimedTextExtension.LRC_ENHANCED
+    return extensions
 }
 
 private fun parseLyricLine(rawLine: String, enhanced: Boolean): List<TimedTextLine> {

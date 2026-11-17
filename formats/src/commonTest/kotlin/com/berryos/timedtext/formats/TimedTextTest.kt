@@ -1,6 +1,10 @@
 package com.berryos.timedtext.formats
 
+import com.berryos.timedtext.TimedTextExtension
+import com.berryos.timedtext.TimedTextFormat
+import com.berryos.timedtext.lrc.LrcDocument
 import com.berryos.timedtext.lrc.LrcParseOptions
+import com.berryos.timedtext.ttml.TtmlDocument
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -10,27 +14,27 @@ import kotlin.test.assertTrue
 class TimedTextTest {
     @Test
     fun detectsAndParsesLrc() {
-        val text = TimedText.parse("[ti:Song]\n[00:01.00]Line")
+        val text = TimedTextFormats.parse("[ti:Song]\n[00:01.00]Line")
 
-        assertIs<LrcTimedText>(text)
+        assertIs<LrcDocument>(text)
         assertEquals(TimedTextFormat.LRC, text.format)
         assertTrue(text.extensions.isEmpty())
-        assertEquals("Song", text.lrc.metadata.title)
+        assertEquals("Song", text.metadata.title)
     }
 
     @Test
     fun reportsLrcEnhancedExtension() {
-        val text = TimedText.parse("[00:01.00]<00:02.00>Hello")
+        val text = TimedTextFormats.parse("[00:01.00]<00:02.00>Hello")
 
-        assertIs<LrcTimedText>(text)
+        assertIs<LrcDocument>(text)
         assertEquals(setOf(TimedTextExtension.LRC_ENHANCED), text.extensions)
     }
 
     @Test
     fun detectsAndParsesTtmlWithExtensions() {
-        val text = TimedText.parse(APPLE_TTML)
+        val text = TimedTextFormats.parse(APPLE_TTML)
 
-        assertIs<TtmlTimedText>(text)
+        assertIs<TtmlDocument>(text)
         assertEquals(TimedTextFormat.TTML, text.format)
         assertEquals(
             setOf(
@@ -45,25 +49,25 @@ class TimedTextTest {
 
     @Test
     fun passesFormatOptionsThrough() {
-        val text = TimedText.parse(
+        val text = TimedTextFormats.parse(
             "[00:01.00]<00:02.00>Hello",
             TimedTextParseOptions(lrc = LrcParseOptions(enhanced = true)),
         )
 
-        assertIs<LrcTimedText>(text)
+        assertIs<LrcDocument>(text)
         assertEquals(1, text.lines.single().spans.size)
     }
 
     @Test
     fun returnsNullForPlainText() {
-        assertNull(TimedText.parse("just some text"))
-        assertNull(TimedText.detect("just some text"))
+        assertNull(TimedTextFormats.parse("just some text"))
+        assertNull(TimedTextFormats.detect("just some text"))
     }
 
     @Test
     fun detectsFormatWithoutParsing() {
-        assertEquals(TimedTextFormat.LRC, TimedText.detect("[00:01.00]Line"))
-        assertEquals(TimedTextFormat.TTML, TimedText.detect(APPLE_TTML))
+        assertEquals(TimedTextFormat.LRC, TimedTextFormats.detect("[00:01.00]Line"))
+        assertEquals(TimedTextFormat.TTML, TimedTextFormats.detect(APPLE_TTML))
     }
 
     private companion object {

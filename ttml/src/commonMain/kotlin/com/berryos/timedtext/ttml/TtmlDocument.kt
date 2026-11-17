@@ -1,6 +1,9 @@
 package com.berryos.timedtext.ttml
 
+import com.berryos.timedtext.TimedText
 import com.berryos.timedtext.TimedTextDocument
+import com.berryos.timedtext.TimedTextExtension
+import com.berryos.timedtext.TimedTextFormat
 import com.berryos.timedtext.TimedTextLine
 import com.berryos.timedtext.TimedTextSpan
 
@@ -18,7 +21,7 @@ import com.berryos.timedtext.TimedTextSpan
  * Read-only: this module does not serialize TTML.
  */
 public data class TtmlDocument(
-    public val document: TimedTextDocument,
+    public override val document: TimedTextDocument,
     public val language: String? = null,
     /** Original XML text, kept so unmodeled parts are not lost. */
     public val source: String = "",
@@ -36,15 +39,18 @@ public data class TtmlDocument(
      * line end when neither declares one. Null when it cannot be determined.
      */
     public val durationMs: Long? = null,
-) {
+    public override val extensions: Set<TimedTextExtension> = emptySet(),
+) : TimedText {
+    public override val format: TimedTextFormat get() = TimedTextFormat.TTML
+
     /** Timed lines, sorted by [TimedTextLine.beginMs]. */
-    public val lines: List<TimedTextLine> get() = document.lines
+    public override val lines: List<TimedTextLine> get() = document.lines
 
     /** Returns the line visible at [timeMs], or null when no line has started. */
-    public fun lineAt(timeMs: Long): TimedTextLine? = document.lineAt(timeMs)
+    public override fun lineAt(timeMs: Long): TimedTextLine? = document.lineAt(timeMs)
 
     /** Returns the timed span visible at [timeMs], or null when there is none. */
-    public fun spanAt(timeMs: Long): TimedTextSpan? = document.spanAt(timeMs)
+    public override fun spanAt(timeMs: Long): TimedTextSpan? = document.spanAt(timeMs)
 
     public companion object {
         /**

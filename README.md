@@ -22,16 +22,21 @@ XmlUtil core (Apache-2.0) for XML parsing.
 Detect and parse either format:
 
 ```kotlin
-val text = TimedText.parse(source) ?: return
+val text = TimedTextFormats.parse(source) ?: return
 println(text.format)       // LRC or TTML
 println(text.extensions)   // LRC_ENHANCED, TTML_APPLE_..., ...
 
 val line = text.lineAt(playerPositionMs)
 when (text) {
-    is LrcTimedText -> println(text.lrc.metadata.title)
-    is TtmlTimedText -> println(text.ttml.metadata.title)
+    is LrcDocument -> println(text.metadata.title)
+    is TtmlDocument -> println(text.metadata.title)
 }
 ```
+
+`TimedText` is an open interface implemented directly by `LrcDocument` and
+`TtmlDocument`. Format and extension identifiers are value classes; the built-in
+constants live in their companions, and third-party formats can define their
+own.
 
 Use a format module directly when the format is already known:
 
@@ -121,7 +126,7 @@ val word = ttml.spanAt(playerPositionMs)
   `LrcParseOptions(strict = true)` throws `LrcParseException` instead.
 - `TtmlDocument.parse` throws `TtmlParseException` for malformed XML or a
   missing `tt` root.
-- `TimedText.parse` returns null when the text looks like neither format.
+- `TimedTextFormats.parse` returns null when the text looks like neither format.
 
 ### Encoding
 
