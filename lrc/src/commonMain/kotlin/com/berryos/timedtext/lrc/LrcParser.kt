@@ -2,8 +2,9 @@ package com.berryos.timedtext.lrc
 
 import com.berryos.timedtext.TimedTextDocument
 import com.berryos.timedtext.TimedTextLine
+import com.berryos.timedtext.TimedTextSpan
 
-internal fun parseLrc(text: String): LrcDocument {
+internal fun parseLrc(text: String, enhanced: Boolean): LrcDocument {
     val tags = linkedMapOf<String, MutableList<String>>()
     val lines = ArrayList<TimedTextLine>()
 
@@ -15,7 +16,7 @@ internal fun parseLrc(text: String): LrcDocument {
             tags.getOrPut(key) { mutableListOf() } += idTag.groupValues[2]
             return@forEach
         }
-        lines += parseLyricLine(line)
+        lines += parseLyricLine(line, enhanced)
     }
 
     lines.sortBy(TimedTextLine::beginMs)
@@ -23,7 +24,7 @@ internal fun parseLrc(text: String): LrcDocument {
     return LrcDocument(TimedTextDocument(withEndTimes(lines, metadata.lengthMs)), metadata)
 }
 
-private fun parseLyricLine(rawLine: String): List<TimedTextLine> {
+private fun parseLyricLine(rawLine: String, enhanced: Boolean): List<TimedTextLine> {
     val line = rawLine.trimStart()
     val timestamps = ArrayList<Long>()
     var cursor = 0
@@ -34,13 +35,49 @@ private fun parseLyricLine(rawLine: String): List<TimedTextLine> {
     }
     if (timestamps.isEmpty()) return emptyList()
 
-    val text = line.substring(cursor)
-    return timestamps.map { TimedTextLine(beginMs = it, text = text) }
+    val content = line.substring(cursor)
+    val (text, spans) = if (enhanced) parseSpans(content) else content to emptyList()
+    return timestamps.map { TimedTextLine(beginMs = it, text = text, spans = spans) }
+}
+
+private fun parseSpans(content: String): Pair<String, List<TimedTextSpan>> {
+    if (!content.contains(WORD_TAG_OPEN)) return content to emptyList()
+
+    val text = StringBuilder()
+    val spans = ArrayList<TimedTextSpan>()
+    var cursor = 0
+    var spanBegin: Long? = null
+    var spanTextStart = 0
+
+    for (match in WORD_TAG.findAll(content)) {
+        text.append(content.substring(cursor, match.range.first))
+        if (spanBegin != null) {
+            spans += TimedTextSpan(
+                beginMs = spanBegin,
+                text = content.substring(spanTextStart, match.range.first),
+            )
+        }
+        spanBegin = match.timeMillis()
+        spanTextStart = match.range.last + 1
+        cursor = match.range.last + 1
+    }
+
+    text.append(content.substring(cursor))
+    if (spanBegin != null) {
+        spans += TimedTextSpan(beginMs = spanBegin, text = content.substring(spanTextStart))
+    }
+    return text.toString() to spans
 }
 
 private fun withEndTimes(lines: List<TimedTextLine>, lastEndMs: Long?): List<TimedTextLine> =
     lines.mapIndexed { index, line ->
-        line.copy(endMs = lines.getOrNull(index + 1)?.beginMs ?: lastEndMs)
+        val endMs = lines.getOrNull(index + 1)?.beginMs ?: lastEndMs
+        line.copy(endMs = endMs, spans = withSpanEnds(line.spans, endMs))
+    }
+
+private fun withSpanEnds(spans: List<TimedTextSpan>, lineEndMs: Long?): List<TimedTextSpan> =
+    spans.mapIndexed { index, span ->
+        span.copy(endMs = spans.getOrNull(index + 1)?.beginMs ?: lineEndMs)
     }
 
 private fun MatchResult.timeMillis(): Long {
@@ -60,4 +97,6 @@ private fun parseFraction(digits: String): Long = when (digits.length) {
 private val LINE_BREAK = Regex("\\r\\n|\\r|\\n")
 private val ID_TAG = Regex("\\[([A-Za-z][A-Za-z0-9_-]*):(.*)\\]")
 private val TIME_TAG = Regex("\\[(\\d{1,5}):(\\d{1,2})(?:[.:](\\d{1,3}))?\\]")
+private val WORD_TAG = Regex("<(\\d{1,5}):(\\d{1,2})(?:[.:](\\d{1,3}))?>")
+private const val WORD_TAG_OPEN = '<'
 private const val BOM = "﻿"

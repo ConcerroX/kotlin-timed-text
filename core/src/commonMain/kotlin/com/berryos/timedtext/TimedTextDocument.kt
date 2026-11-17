@@ -28,6 +28,12 @@ public data class TimedTextDocument(
         }
         return if (found >= 0) lines[found] else null
     }
+
+    /**
+     * Returns the timed span visible at [timeMs], or null when the active line
+     * has no word-level timing or no line has started yet.
+     */
+    public fun spanAt(timeMs: Long): TimedTextSpan? = lineAt(timeMs)?.spanAt(timeMs)
 }
 
 /**
@@ -35,8 +41,47 @@ public data class TimedTextDocument(
  *
  * [endMs] is the start of the next line when known; the final line uses the
  * duration declared by the source when available, otherwise it is null.
+ *
+ * [spans] hold word or syllable timing when the source provides it. A prefix
+ * without a marker of its own is not represented by a span and is considered
+ * timed from [beginMs].
  */
 public data class TimedTextLine(
+    public val beginMs: Long,
+    public val endMs: Long? = null,
+    public val text: String,
+    public val spans: List<TimedTextSpan> = emptyList(),
+) {
+    /**
+     * Returns the last span whose [TimedTextSpan.beginMs] is at or before [timeMs],
+     * or null when there is no span timing.
+     *
+     * Spans must be sorted by [TimedTextSpan.beginMs].
+     */
+    public fun spanAt(timeMs: Long): TimedTextSpan? {
+        var low = 0
+        var high = spans.lastIndex
+        var found = -1
+        while (low <= high) {
+            val middle = (low + high) ushr 1
+            if (spans[middle].beginMs <= timeMs) {
+                found = middle
+                low = middle + 1
+            } else {
+                high = middle - 1
+            }
+        }
+        return if (found >= 0) spans[found] else null
+    }
+}
+
+/**
+ * A word or syllable with its own start time.
+ *
+ * The span text includes the whitespace displayed with it, so joining all spans
+ * reproduces the timed part of [TimedTextLine.text].
+ */
+public data class TimedTextSpan(
     public val beginMs: Long,
     public val endMs: Long? = null,
     public val text: String,

@@ -2,13 +2,15 @@ package com.berryos.timedtext.lrc
 
 import com.berryos.timedtext.TimedTextDocument
 import com.berryos.timedtext.TimedTextLine
+import com.berryos.timedtext.TimedTextSpan
 
 /**
  * An LRC file: ID tags plus a timed text document.
  *
- * Parsing supports the standard LRC form: ID tags, `[mm:ss.xx]` timestamps,
- * multiple timestamps on one line, and the `offset` tag. Playback time is
- * always in milliseconds.
+ * Standard LRC parsing is always enabled: ID tags, `[mm:ss.xx]` timestamps,
+ * multiple timestamps on one line, and the `offset` tag. Enhanced LRC (LRC A2)
+ * word timing is opt-in through [parse] and [toLrc]. Playback time is always in
+ * milliseconds.
  */
 public data class LrcDocument(
     public val document: TimedTextDocument,
@@ -28,12 +30,29 @@ public data class LrcDocument(
      */
     public fun lineAt(timeMs: Long): TimedTextLine? = document.lineAt(timeMs + offsetMs)
 
-    /** Serializes this document back to standard LRC text. */
-    public fun toLrc(): String = formatLrc(this)
+    /**
+     * Returns the timed span visible at [timeMs], or null when the active line
+     * has no word-level timing.
+     */
+    public fun spanAt(timeMs: Long): TimedTextSpan? = document.spanAt(timeMs + offsetMs)
+
+    /**
+     * Serializes this document back to LRC text.
+     *
+     * When [enhanced] is true and a line has word timing, the spans are written
+     * as inline `<mm:ss.xx>` markers. Otherwise the spans are dropped and only
+     * the plain line text is written.
+     */
+    public fun toLrc(enhanced: Boolean = false): String = formatLrc(this, enhanced)
 
     public companion object {
-
-        /** Parses standard LRC text. Lines without a timestamp are ignored. */
-        public fun parse(text: String): LrcDocument = parseLrc(text)
+        /**
+         * Parses LRC text. Lines without a timestamp are ignored.
+         *
+         * When [enhanced] is true, inline `<mm:ss.xx>` word timestamps are
+         * parsed as [TimedTextSpan]s. By default the enhanced syntax is
+         * disabled and those markers remain part of the line text.
+         */
+        public fun parse(text: String, enhanced: Boolean = false): LrcDocument = parseLrc(text, enhanced)
     }
 }

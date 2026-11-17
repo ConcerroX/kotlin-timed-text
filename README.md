@@ -2,7 +2,7 @@
 
 Kotlin Multiplatform timed text parsing for lyrics and subtitles.
 
-Current scope: standard LRC. Enhanced LRC and TTML are planned as additional modules.
+Current scope: standard LRC plus opt-in Enhanced LRC (LRC A2). TTML is planned as an additional module.
 
 ## Modules
 
@@ -35,8 +35,10 @@ val serialized = lrc.toLrc()
 - `[offset:...]` is exposed as `LrcMetadata.offsetMs`. A positive value makes
   lyrics appear sooner; `lineAt` applies it to the playback position.
 - Lines without a timestamp are ignored.
-- Line content is plain text. Enhanced LRC `<mm:ss.xx>` word tags are not
-  interpreted and remain part of the text.
+- Line content is plain text by default. Enhanced LRC (LRC A2) word timing is
+  opt-in: `LrcDocument.parse(text, enhanced = true)` reads inline `<mm:ss.xx>`
+  markers as spans, and `toLrc(enhanced = true)` writes them back. With the
+  default `enhanced = false`, those markers remain part of the text.
 
 ## Prior art
 

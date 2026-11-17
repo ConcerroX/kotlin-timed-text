@@ -17,8 +17,32 @@ class TimedTextDocumentTest {
     }
 
     @Test
+    fun findsSpanAtOrBeforeTime() {
+        val document = TimedTextDocument(
+            listOf(
+                TimedTextLine(
+                    beginMs = 1_000,
+                    text = "one two",
+                    spans = listOf(
+                        TimedTextSpan(1_000, text = "one "),
+                        TimedTextSpan(1_500, text = "two"),
+                    ),
+                ),
+            ),
+        )
+
+        assertNull(document.spanAt(999))
+        assertEquals("one ", document.spanAt(1_000)?.text)
+        assertEquals("one ", document.spanAt(1_499)?.text)
+        assertEquals("two", document.spanAt(1_500)?.text)
+    }
+
+    @Test
     fun returnsNullForEmptyDocument() {
-        assertNull(TimedTextDocument(emptyList()).lineAt(0))
+        val document = TimedTextDocument(emptyList())
+
+        assertNull(document.lineAt(0))
+        assertNull(document.spanAt(0))
     }
 
     private fun line(beginMs: Long): TimedTextLine = TimedTextLine(beginMs, text = "line $beginMs")
