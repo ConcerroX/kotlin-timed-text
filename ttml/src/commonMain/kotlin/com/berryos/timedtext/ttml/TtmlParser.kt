@@ -13,7 +13,7 @@ internal fun parseTtml(text: String, options: TtmlParseOptions): TtmlDocument {
     val language = root.xmlLanguage()
     val context = ParseContext(options.appleExtensions, parseTtmlTiming(root))
     val drafts = ArrayList<LineDraft>()
-    root.collectLines(language, 0L, null, false, context, drafts)
+    root.collectContainerLines(language, 0L, null, false, context, drafts)
     val sidecar = if (options.appleExtensions) parseAppleSidecar(root) else AppleSidecar(emptyMap(), emptyMap())
 
     return TtmlDocument(
@@ -27,28 +27,50 @@ internal fun parseTtml(text: String, options: TtmlParseOptions): TtmlDocument {
     )
 }
 
-private fun XmlElement.collectLines(
+private fun XmlElement.collectContainerLines(
     inheritedLanguage: String?,
-    inheritedBeginMs: Long,
-    inheritedEndMs: Long?,
+    parentBeginMs: Long,
+    parentEndMs: Long?,
     inheritedSpacePreserve: Boolean,
     context: ParseContext,
     output: MutableList<LineDraft>,
 ) {
-    val language = xmlLanguage() ?: inheritedLanguage
-    val preserve = xmlSpacePreserve() ?: inheritedSpacePreserve
-    val beginMs = timeAttribute(ATTRIBUTE_BEGIN, context.timing) ?: inheritedBeginMs
-    val endMs = timeAttribute(ATTRIBUTE_END, context.timing)
-        ?: timeAttribute(ATTRIBUTE_DUR, context.timing)?.let { beginMs + it }
-        ?: inheritedEndMs
+    val children = children.filterIsInstance<XmlElement>()
+    val intervals = children.map { it.interval(parentBeginMs, parentEndMs, context) }
 
-    if (localName == ELEMENT_P) {
-        output += buildLine(beginMs, endMs, language, preserve, context)
+    children.forEachIndexed { index, child ->
+        val interval = intervals[index]
+        val nextSiblingBegin = intervals.drop(index + 1).firstNotNullOfOrNull { it.beginMs }
+        val endMs = (interval.endMs ?: nextSiblingBegin)?.coerceAtLeast(interval.beginMs) ?: parentEndMs
+        val language = child.xmlLanguage() ?: inheritedLanguage
+        val preserve = child.xmlSpacePreserve() ?: inheritedSpacePreserve
+        if (child.localName == ELEMENT_P) {
+            output += child.buildLine(interval.beginMs, endMs, language, preserve, context)
+        } else {
+            child.collectContainerLines(language, interval.beginMs, endMs, preserve, context, output)
+        }
     }
+}
 
-    children.filterIsInstance<XmlElement>().forEach { child ->
-        child.collectLines(language, beginMs, endMs, preserve, context, output)
-    }
+private data class Interval(
+    val beginMs: Long,
+    val endMs: Long?,
+)
+
+private fun XmlElement.interval(
+    parentBeginMs: Long,
+    parentEndMs: Long?,
+    context: ParseContext,
+): Interval {
+    val explicitBegin = timeAttribute(ATTRIBUTE_BEGIN, context.timing)
+    val beginMs = (explicitBegin ?: parentBeginMs).coerceAtLeast(parentBeginMs)
+    val explicitEnd = timeAttribute(ATTRIBUTE_END, context.timing)
+    val duration = timeAttribute(ATTRIBUTE_DUR, context.timing)
+    val rawEnd = explicitEnd ?: duration?.let { beginMs + it }
+    val endMs = rawEnd
+        ?.coerceAtMost(parentEndMs ?: rawEnd)
+        ?.coerceAtLeast(beginMs)
+    return Interval(beginMs, endMs)
 }
 
 private fun XmlElement.buildLine(
@@ -163,7 +185,12 @@ private fun resolveLines(drafts: List<LineDraft>): List<TimedTextLine> {
     return sorted.mapIndexed { index, draft ->
         val endMs = draft.endMs ?: sorted.getOrNull(index + 1)?.beginMs
         val spans = draft.spans.mapIndexed { spanIndex, span ->
-            span.copy(endMs = span.endMs ?: draft.spans.getOrNull(spanIndex + 1)?.beginMs ?: endMs)
+            val spanBegin = span.beginMs.coerceAtLeast(draft.beginMs)
+            val rawSpanEnd = span.endMs ?: draft.spans.getOrNull(spanIndex + 1)?.beginMs ?: endMs
+            val spanEnd = rawSpanEnd
+                ?.coerceAtMost(endMs ?: rawSpanEnd)
+                ?.coerceAtLeast(spanBegin)
+            span.copy(beginMs = spanBegin, endMs = spanEnd)
         }
         TimedTextLine(
             beginMs = draft.beginMs,

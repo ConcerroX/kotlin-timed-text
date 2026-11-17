@@ -107,6 +107,10 @@ Rejected or different from common implementations:
 - line content is preserved as written, including leading/trailing spaces;
   lrc-kit trims content
 
+Interval semantics are implemented for the media time base: child intervals are
+clipped to the parent interval, missing ends derive from the next sibling or the
+parent end, and `end` takes precedence when both `end` and `dur` are present.
+
 ## Suggested order
 
 1. **Optional Apple semantics**: inline `x-translation`, `x-roman` and `x-bg`
@@ -114,7 +118,7 @@ Rejected or different from common implementations:
    translations/transliterations are linked by `itunes:key` behind
    `TtmlParseOptions(appleExtensions = true)`. Remaining Apple work:
    `itunes:timing` and `itunes:song-part`.
-2. **Deferred TTML1 items**: interval semantics and syncbase.
+2. **Deferred TTML1 items**: syncbase timing.
 3. **LRC tolerance**: decide whether whitespace inside tags and 3-digit seconds
    are worth supporting. They are de facto variants, not part of the written
    standard.

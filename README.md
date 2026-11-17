@@ -60,8 +60,10 @@ val word = ttml.spanAt(playerPositionMs)
   remain part of the line text.
 - Nested spans are flattened into the line's span list. Inner timing is kept,
   and `ttm:role` / `ttm:agent` are inherited by descendants.
-- Missing line ends derive from the next line; missing span ends derive from the
-  next span or the line end.
+- Missing line ends derive from the next sibling, the parent interval or the next
+  line; missing span ends derive from the next span or the line end. Child
+  intervals are clipped to the parent interval, and `end` wins when both `end`
+  and `dur` are present.
 - Whitespace follows `xml:space`. With the default mode, whitespace runs are
   collapsed and leading/trailing spaces of a line are removed; with
   `xml:space="preserve"` the source text is kept as written.

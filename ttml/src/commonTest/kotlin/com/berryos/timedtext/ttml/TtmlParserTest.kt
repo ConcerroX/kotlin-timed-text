@@ -454,6 +454,49 @@ class TtmlParserTest {
     }
 
     @Test
+    fun clipsLinesToParentInterval() {
+        val line = TtmlDocument.parse(
+            "<tt xmlns=\"$TTML_NAMESPACE\"><body><div begin=\"1s\" end=\"2s\">" +
+                "<p begin=\"0.5s\" end=\"3s\">Line</p>" +
+                "</div></body></tt>",
+        ).lines.single()
+
+        assertEquals(1_000L, line.beginMs)
+        assertEquals(2_000L, line.endMs)
+    }
+
+    @Test
+    fun usesParentEndForImplicitLineEnd() {
+        val line = TtmlDocument.parse(
+            "<tt xmlns=\"$TTML_NAMESPACE\"><body><div begin=\"0s\" end=\"5s\">" +
+                "<p begin=\"1s\">Line</p>" +
+                "</div></body></tt>",
+        ).lines.single()
+
+        assertEquals(5_000L, line.endMs)
+    }
+
+    @Test
+    fun usesNextContainerBeginForImplicitEnd() {
+        val lines = TtmlDocument.parse(
+            "<tt xmlns=\"$TTML_NAMESPACE\"><body>" +
+                "<div><p begin=\"1s\">First</p></div>" +
+                "<div begin=\"4s\"><p begin=\"4s\" end=\"5s\">Second</p></div>" +
+                "</body></tt>",
+        ).lines
+
+        assertEquals(4_000L, lines[0].endMs)
+        assertEquals(5_000L, lines[1].endMs)
+    }
+
+    @Test
+    fun prefersEndOverDuration() {
+        val line = parseBody("<p begin=\"1s\" end=\"3s\" dur=\"5s\">Line</p>").lines.single()
+
+        assertEquals(3_000L, line.endMs)
+    }
+
+    @Test
     fun rejectsNonTtmlRoot() {
         assertFailsWith<TtmlParseException> { TtmlDocument.parse("<foo/>") }
     }
