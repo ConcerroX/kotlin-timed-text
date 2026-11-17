@@ -38,6 +38,11 @@ internal fun parseTtml(text: String, options: TtmlParseOptions): TtmlDocument {
         ),
         metadata = parseMetadata(root),
         apple = apple,
+        durationMs = context.resolver.endOf(root)
+            ?: root.children.filterIsInstance<XmlElement>()
+                .firstOrNull { it.localName == ELEMENT_BODY }
+                ?.let(context.resolver::endOf)
+            ?: drafts.maxOfOrNull { it.endMs ?: it.beginMs },
     )
 }
 
@@ -241,6 +246,7 @@ private val APPLE_AUXILIARY_ROLES = setOf("x-translation", "x-roman", "x-bg")
 private val MULTIPLE_SPACES = Regex(" {2,}")
 
 private const val ELEMENT_TT = "tt"
+private const val ELEMENT_BODY = "body"
 private const val ELEMENT_P = "p"
 private const val ELEMENT_SPAN = "span"
 private const val ATTRIBUTE_BEGIN = "begin"

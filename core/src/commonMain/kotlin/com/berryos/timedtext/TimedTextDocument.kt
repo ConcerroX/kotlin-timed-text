@@ -34,6 +34,15 @@ public data class TimedTextDocument(
      * has no word-level timing or no line has started yet.
      */
     public fun spanAt(timeMs: Long): TimedTextSpan? = lineAt(timeMs)?.spanAt(timeMs)
+
+    /**
+     * Returns a copy with lines sorted by start time and their spans normalized.
+     *
+     * Parsers already return normalized documents. Use this when constructing a
+     * document manually so [lineAt] and [spanAt] can perform binary search.
+     */
+    public fun normalized(): TimedTextDocument =
+        copy(lines = lines.sortedBy { it.beginMs }.map { it.normalized() })
 }
 
 /**
@@ -91,6 +100,25 @@ public data class TimedTextLine(
             }
         }
         return if (found >= 0) spans[found] else null
+    }
+
+    /**
+     * Returns a copy with sorted spans, clamped ends and span intervals kept
+     * inside this line when [endMs] is known.
+     */
+    public fun normalized(): TimedTextLine {
+        val lineEnd = endMs?.coerceAtLeast(beginMs)
+        val normalizedSpans = spans.sortedBy { it.beginMs }.map { span ->
+            val spanBegin = lineEnd
+                ?.let { span.beginMs.coerceIn(beginMs, it) }
+                ?: span.beginMs.coerceAtLeast(beginMs)
+            val spanEnd = span.endMs?.let { end ->
+                val bounded = end.coerceAtLeast(spanBegin)
+                lineEnd?.let { bounded.coerceAtMost(it) } ?: bounded
+            }
+            span.copy(beginMs = spanBegin, endMs = spanEnd)
+        }
+        return copy(endMs = lineEnd, spans = normalizedSpans)
     }
 }
 

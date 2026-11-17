@@ -549,6 +549,28 @@ class TtmlParserTest {
     }
 
     @Test
+    fun exposesDocumentDuration() {
+        val document = TtmlDocument.parse(
+            "<tt xmlns=\"$TTML_NAMESPACE\"><body end=\"10s\"><div>" +
+                "<p begin=\"1s\" end=\"2s\">Line</p>" +
+                "</div></body></tt>",
+        )
+
+        assertEquals(10_000L, document.durationMs)
+    }
+
+    @Test
+    fun fallsBackToLastLineEndForDuration() {
+        val document = TtmlDocument.parse(
+            "<tt xmlns=\"$TTML_NAMESPACE\"><body><div>" +
+                "<p begin=\"1s\" end=\"2s\">Line</p>" +
+                "</div></body></tt>",
+        )
+
+        assertEquals(2_000L, document.durationMs)
+    }
+
+    @Test
     fun rejectsNonTtmlRoot() {
         assertFailsWith<TtmlParseException> { TtmlDocument.parse("<foo/>") }
     }

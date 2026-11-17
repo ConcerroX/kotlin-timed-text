@@ -31,6 +31,11 @@ public data class TtmlDocument(
      * enabled. Null otherwise.
      */
     public val apple: TtmlAppleExtensions? = null,
+    /**
+     * Document duration derived from the `tt` or `body` interval, or the last
+     * line end when neither declares one. Null when it cannot be determined.
+     */
+    public val durationMs: Long? = null,
 ) {
     /** Timed lines, sorted by [TimedTextLine.beginMs]. */
     public val lines: List<TimedTextLine> get() = document.lines

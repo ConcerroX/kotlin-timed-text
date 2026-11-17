@@ -38,6 +38,30 @@ class TimedTextDocumentTest {
     }
 
     @Test
+    fun normalizesLinesAndSpans() {
+        val document = TimedTextDocument(
+            listOf(
+                TimedTextLine(
+                    beginMs = 2_000,
+                    endMs = 500,
+                    text = "late",
+                    spans = listOf(
+                        TimedTextSpan(1_800, 3_000, "b"),
+                        TimedTextSpan(900, 1_200, "a"),
+                    ),
+                ),
+                TimedTextLine(beginMs = 1_000, text = "early"),
+            ),
+        ).normalized()
+
+        assertEquals(listOf(1_000L, 2_000L), document.lines.map { it.beginMs })
+        val late = document.lines[1]
+        assertEquals(2_000L, late.endMs)
+        assertEquals(listOf(2_000L, 2_000L), late.spans.map { it.beginMs })
+        assertEquals(listOf(2_000L, 2_000L), late.spans.map { it.endMs })
+    }
+
+    @Test
     fun returnsNullForEmptyDocument() {
         val document = TimedTextDocument(emptyList())
 
