@@ -8,6 +8,9 @@ local.properties
 # Third-party format descriptions downloaded for reference (not redistributed)
 specs/
 
+# Real-world sample lyrics used by local compatibility checks (not redistributed)
+testdata/
+
 # AI tooling files
 .claude/
 CLAUDE.md
