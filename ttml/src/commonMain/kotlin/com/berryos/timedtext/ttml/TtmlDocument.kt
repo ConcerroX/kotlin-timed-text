@@ -6,8 +6,6 @@ import com.berryos.timedtext.TimedTextDocument
 import com.berryos.timedtext.TimedTextException
 import com.berryos.timedtext.TimedTextExtension
 import com.berryos.timedtext.TimedTextFormat
-import com.berryos.timedtext.TimedTextLine
-import com.berryos.timedtext.TimedTextSpan
 
 /**
  * A TTML document parsed into the shared timed text model.
@@ -44,15 +42,6 @@ public data class TtmlDocument(
     public override val extensions: Set<TimedTextExtension> = emptySet(),
 ) : TimedText {
     public override val format: TimedTextFormat get() = TtmlFormat.format
-
-    /** Timed lines, sorted by [TimedTextLine.beginMs]. */
-    public override val lines: List<TimedTextLine> get() = document.lines
-
-    /** Returns the line visible at [timeMs], or null when no line has started. */
-    public override fun lineAt(timeMs: Long): TimedTextLine? = document.lineAt(timeMs)
-
-    /** Returns the timed span visible at [timeMs], or null when there is none. */
-    public override fun spanAt(timeMs: Long): TimedTextSpan? = document.spanAt(timeMs)
 
     public companion object {
         /**

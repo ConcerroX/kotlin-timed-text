@@ -11,7 +11,16 @@ public data class TtmlLineExtension(
     public val agentId: String? = null,
     /** Apple `itunes:song-part` value inherited from an ancestor. */
     public val songPart: String? = null,
-) : TimedTextLineExtension
+) : TimedTextLineExtension {
+    internal companion object {
+        fun of(role: String?, agentId: String?, songPart: String?): List<TimedTextLineExtension> =
+            if (role == null && agentId == null && songPart == null) {
+                emptyList()
+            } else {
+                listOf(TtmlLineExtension(role = role, agentId = agentId, songPart = songPart))
+            }
+    }
+}
 
 /** Returns the TTML line extension, if any. */
 public val TimedTextLine.ttml: TtmlLineExtension?

@@ -2,7 +2,7 @@ package com.berryos.timedtext.ttml
 
 internal fun XmlElement.xmlSpacePreserve(): Boolean? =
     attributes.firstOrNull {
-        it.localName == SPACE && (it.namespaceUri == XML_NAMESPACE || it.namespaceUri.isEmpty())
+        it.localName == SPACE && (it.namespaceUri == XML_NAMESPACE || it.namespaceUri == null)
     }?.value?.trim()?.let { value ->
         when (value) {
             PRESERVE -> true

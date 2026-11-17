@@ -23,7 +23,6 @@ internal fun detectTtmlExtensions(root: XmlElement): Set<TimedTextExtension> {
     val elements = ArrayList<XmlElement>()
     elements += root
     root.collectDescendants(elements)
-
     elements.forEach { element ->
         if (element.localName == ELEMENT_ITUNES_METADATA) {
             extensions += TtmlExtensions.APPLE_SIDECAR_TRANSLATIONS
@@ -45,16 +44,7 @@ internal fun detectTtmlExtensions(root: XmlElement): Set<TimedTextExtension> {
 }
 
 private fun XmlAttribute.isTtmlRole(): Boolean =
-    localName == ATTRIBUTE_ROLE && (namespaceUri == TTM_NAMESPACE || namespaceUri.isEmpty())
-
-private fun XmlElement.collectDescendants(output: MutableList<XmlElement>) {
-    children.forEach { child ->
-        if (child is XmlElement) {
-            output += child
-            child.collectDescendants(output)
-        }
-    }
-}
+    localName == ATTRIBUTE_ROLE && (namespaceUri == TTM_NAMESPACE || namespaceUri == null)
 
 private const val ELEMENT_ITUNES_METADATA = "iTunesMetadata"
 private const val ATTRIBUTE_ROLE = "role"

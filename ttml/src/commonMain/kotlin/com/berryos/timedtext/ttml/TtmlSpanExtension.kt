@@ -9,7 +9,12 @@ public data class TtmlSpanExtension(
     public val role: String? = null,
     /** `ttm:agent` value. */
     public val agentId: String? = null,
-) : TimedTextSpanExtension
+) : TimedTextSpanExtension {
+    internal companion object {
+        fun of(role: String?, agentId: String?): List<TimedTextSpanExtension> =
+            if (role == null && agentId == null) emptyList() else listOf(TtmlSpanExtension(role, agentId))
+    }
+}
 
 /** Returns the TTML span extension, if any. */
 public val TimedTextSpan.ttml: TtmlSpanExtension?

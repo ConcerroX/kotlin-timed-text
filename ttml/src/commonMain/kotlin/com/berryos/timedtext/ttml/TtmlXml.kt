@@ -49,8 +49,7 @@ private fun readAttributes(reader: XmlReader): List<XmlAttribute> {
     val attributes = ArrayList<XmlAttribute>(reader.attributeCount)
     for (index in 0 until reader.attributeCount) {
         attributes += XmlAttribute(
-            namespaceUri = reader.getAttributeNamespace(index),
-            prefix = reader.getAttributePrefix(index),
+            namespaceUri = reader.getAttributeNamespace(index).ifEmpty { null },
             localName = reader.getAttributeLocalName(index),
             value = reader.getAttributeValue(index),
         )
@@ -58,37 +57,37 @@ private fun readAttributes(reader: XmlReader): List<XmlAttribute> {
     return attributes
 }
 
-internal fun XmlElement.attribute(localName: String): String? =
+internal fun XmlElement.attribute(namespaceUri: String?, localName: String): String? =
     attributes.firstOrNull {
-        it.localName == localName && (it.namespaceUri.isEmpty() || it.namespaceUri == TTML_NAMESPACE)
-    }?.value ?: attributes.firstOrNull { it.localName == localName }?.value
+        it.namespaceUri == namespaceUri && it.localName == localName
+    }?.value
+
+internal fun XmlElement.attribute(localName: String): String? =
+    attribute(TTML_NAMESPACE, localName) ?: attribute(null, localName)
 
 internal fun XmlElement.xmlLanguage(): String? =
-    attributes.firstOrNull {
-        it.localName == LANG && (it.namespaceUri == XML_NAMESPACE || it.namespaceUri.isEmpty())
-    }?.value
+    attribute(XML_NAMESPACE, LANG) ?: attribute(null, LANG)
 
 internal fun XmlAttribute.isXmlLanguage(): Boolean =
-    localName == LANG && (namespaceUri == XML_NAMESPACE || namespaceUri.isEmpty())
+    localName == LANG && (namespaceUri == XML_NAMESPACE || namespaceUri == null)
 
 internal fun XmlElement.parameterAttribute(localName: String): String? =
-    attributes.firstOrNull {
-        it.localName == localName && it.namespaceUri == TTP_NAMESPACE
-    }?.value ?: attributes.firstOrNull {
-        it.localName == localName && it.namespaceUri.isEmpty()
-    }?.value
+    attribute(TTP_NAMESPACE, localName) ?: attribute(null, localName)
 
 internal fun XmlElement.ttmAttribute(localName: String): String? =
-    attributes.firstOrNull {
-        it.localName == localName && it.namespaceUri == TTM_NAMESPACE
-    }?.value ?: attributes.firstOrNull {
-        it.localName == localName && it.namespaceUri.isEmpty()
-    }?.value
+    attribute(TTM_NAMESPACE, localName) ?: attribute(null, localName)
 
 internal fun XmlElement.xmlId(): String? =
-    attributes.firstOrNull {
-        it.localName == ID && (it.namespaceUri == XML_NAMESPACE || it.namespaceUri.isEmpty())
-    }?.value
+    attribute(XML_NAMESPACE, ID) ?: attribute(null, ID)
+
+internal fun XmlElement.collectDescendants(output: MutableList<XmlElement>) {
+    children.forEach { child ->
+        if (child is XmlElement) {
+            output += child
+            child.collectDescendants(output)
+        }
+    }
+}
 
 internal sealed interface XmlNode
 
@@ -104,13 +103,10 @@ internal class XmlElement(
 }
 
 internal class XmlAttribute(
-    val namespaceUri: String,
-    val prefix: String,
+    val namespaceUri: String?,
     val localName: String,
     val value: String,
-) {
-    val qualifiedName: String get() = if (prefix.isEmpty()) localName else "$prefix:$localName"
-}
+)
 
 internal const val TTML_NAMESPACE = TtmlNamespaces.TTML
 internal const val TTM_NAMESPACE = TtmlNamespaces.TTM

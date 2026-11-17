@@ -3,7 +3,7 @@ package com.berryos.timedtext.ttml
 internal const val ITUNES_NAMESPACE = TtmlNamespaces.ITUNES
 
 internal fun XmlElement.itunesAttribute(localName: String): String? =
-    attributes.firstOrNull { it.localName == localName && it.namespaceUri == ITUNES_NAMESPACE }?.value
+    attribute(ITUNES_NAMESPACE, localName)
 
 internal data class AppleSidecar(
     val translations: Map<String, List<TtmlTextTrack>>,
@@ -26,15 +26,6 @@ internal fun parseAppleSidecar(root: XmlElement): AppleSidecar {
     }
 
     return AppleSidecar(translations.freeze(), transliterations.freeze())
-}
-
-private fun XmlElement.collectDescendants(output: MutableList<XmlElement>) {
-    children.forEach { child ->
-        if (child is XmlElement) {
-            output += child
-            child.collectDescendants(output)
-        }
-    }
 }
 
 private fun XmlElement.childByLocalName(localName: String): XmlElement? =

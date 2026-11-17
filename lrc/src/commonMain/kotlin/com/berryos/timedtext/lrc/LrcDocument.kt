@@ -20,9 +20,6 @@ public data class LrcDocument(
     public val metadata: LrcMetadata = LrcMetadata(),
     public override val extensions: Set<TimedTextExtension> = emptySet(),
 ) : TimedText {
-    /** Timed lines, sorted by [TimedTextLine.beginMs]. */
-    public override val lines: List<TimedTextLine> get() = document.lines
-
     public override val format: TimedTextFormat get() = LrcFormat.format
 
     /** Overall timestamp adjustment from the `offset` tag. */

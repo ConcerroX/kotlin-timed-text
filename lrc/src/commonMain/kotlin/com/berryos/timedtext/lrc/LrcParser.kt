@@ -11,7 +11,7 @@ internal fun parseLrc(text: String, options: LrcParseOptions): LrcDocument {
 
     text.removePrefix(BOM).split(LINE_BREAK).forEachIndexed { index, rawLine ->
         val line = rawLine.trimEnd('\r')
-        val idTag = ID_TAG.matchEntire(line.trim())
+        val idTag = LRC_ID_TAG.matchEntire(line.trim())
         if (idTag != null) {
             val key = idTag.groupValues[1].lowercase()
             tags.getOrPut(key) { mutableListOf() } += idTag.groupValues[2]
@@ -44,14 +44,14 @@ private fun parseLyricLine(rawLine: String, enhanced: Boolean): ParsedLyricLine 
     val timestamps = ArrayList<Long>()
     var cursor = 0
     while (true) {
-        val match = TIME_TAG.matchAt(line, cursor) ?: break
+        val match = LRC_TIME_TAG.matchAt(line, cursor) ?: break
         timestamps += match.timeMillis()
         cursor = match.range.last + 1
     }
     if (timestamps.isEmpty()) return ParsedLyricLine(emptyList(), hasWordMarkers = false)
 
     val content = line.substring(cursor)
-    val hasWordMarkers = WORD_TAG.containsMatchIn(content)
+    val hasWordMarkers = LRC_WORD_TAG.containsMatchIn(content)
     val (text, spans) = if (enhanced) parseSpans(content) else content to emptyList()
     return ParsedLyricLine(
         lines = timestamps.map { TimedTextLine(beginMs = it, text = text, spans = spans) },
@@ -60,7 +60,7 @@ private fun parseLyricLine(rawLine: String, enhanced: Boolean): ParsedLyricLine 
 }
 
 private fun parseSpans(content: String): Pair<String, List<TimedTextSpan>> {
-    if (!content.contains(WORD_TAG_OPEN)) return content to emptyList()
+    if (!content.contains('<')) return content to emptyList()
 
     val text = StringBuilder()
     val spans = ArrayList<TimedTextSpan>()
@@ -68,7 +68,7 @@ private fun parseSpans(content: String): Pair<String, List<TimedTextSpan>> {
     var spanBegin: Long? = null
     var spanTextStart = 0
 
-    for (match in WORD_TAG.findAll(content)) {
+    for (match in LRC_WORD_TAG.findAll(content)) {
         text.append(content.substring(cursor, match.range.first))
         if (spanBegin != null) {
             spans += TimedTextSpan(
@@ -114,8 +114,4 @@ private fun parseFraction(digits: String): Long = when (digits.length) {
 }
 
 private val LINE_BREAK = Regex("\\r\\n|\\r|\\n")
-private val ID_TAG = Regex("\\[([A-Za-z][A-Za-z0-9_-]*):(.*)\\]")
-private val TIME_TAG = Regex("\\[(\\d{1,5}):(\\d{1,2})(?:[.:](\\d{1,3}))?\\]")
-private val WORD_TAG = Regex("<(\\d{1,5}):(\\d{1,2})(?:[.:](\\d{1,3}))?>")
-private const val WORD_TAG_OPEN = '<'
 private const val BOM = "﻿"

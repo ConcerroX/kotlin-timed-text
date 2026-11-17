@@ -1,6 +1,7 @@
 package com.berryos.timedtext.ttml
 
 import com.berryos.timedtext.TimedTextAttribute
+import com.berryos.timedtext.get
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -189,11 +190,11 @@ class TtmlParserTest {
         assertFalse(TimedTextAttribute(XML_NAMESPACE, "lang") in document.rootAttributes)
 
         val line = document.lines.single()
-        assertEquals("s1", line.attributes[TimedTextAttribute("", "style")])
-        assertEquals("r1", line.attributes[TimedTextAttribute("", "region")])
+        assertEquals("s1", line.attributes["style"])
+        assertEquals("r1", line.attributes["region"])
         assertEquals("v1", line.ttml?.agentId)
         assertFalse(TimedTextAttribute(TTM_NAMESPACE, "agent") in line.attributes)
-        assertFalse(TimedTextAttribute("", "begin") in line.attributes)
+        assertFalse(TimedTextAttribute("begin") in line.attributes)
         assertFalse(TimedTextAttribute(XML_NAMESPACE, "lang") in line.attributes)
 
         val span = line.spans.single()

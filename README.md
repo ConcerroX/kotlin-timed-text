@@ -114,7 +114,7 @@ val word = ttml.spanAt(playerPositionMs)
   original XML, `TtmlDocument.rootAttributes` holds unmodeled root attributes,
   and lines and spans expose their remaining attributes through `attributes`,
   keyed by `TimedTextAttribute(namespaceUri, localName)`. Use the two-argument
-  lookup for brevity: `attributes["", "style"]`,
+  lookup for brevity: `attributes["style"]`,
   `attributes[TtmlNamespaces.TTS, "color"]`.
 - Styling (`tts:*`), regions and layout, TTML profiles, animations, frames and
   ticks timing, and application-specific extensions (Apple `itunes:*`, sidecar

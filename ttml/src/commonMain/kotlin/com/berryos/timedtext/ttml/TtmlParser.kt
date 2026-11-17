@@ -181,7 +181,7 @@ private fun XmlElement.appendLeafSpan(
         endMs = span.endMs,
         text = content,
         attributes = sourceAttributes(excludeLanguage = false),
-        extensions = ttmlSpanExtensions(span.role, span.agentId),
+        extensions = TtmlSpanExtension.of(span.role, span.agentId),
     )
 }
 
@@ -205,7 +205,7 @@ private fun resolveLines(drafts: List<LineDraft>): List<TimedTextLine> {
             language = draft.language,
             attributes = draft.attributes,
             id = draft.id,
-            extensions = ttmlLineExtensions(draft.role, draft.agentId, draft.songPart),
+            extensions = TtmlLineExtension.of(draft.role, draft.agentId, draft.songPart),
         )
     }
 }
