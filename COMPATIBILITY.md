@@ -45,6 +45,8 @@ Reports are written to each module's `build/sample-report-*.txt`.
 | Lines with a source id (`itunes:key` / `xml:id`) | 11,934 |
 | Files with sidecar translations | 12 (1,105 tracks) |
 | Files with sidecar transliterations | 14 (562 tracks) |
+| Files with `itunes:timing` | 93 |
+| Lines with `itunes:song-part` | 1,149 |
 
 The parser now applies TTML1 `xml:space` handling: the default mode collapses
 whitespace runs and trims line edges, while `preserve` keeps the source text.
@@ -113,13 +115,8 @@ parent end, and `end` takes precedence when both `end` and `dur` are present.
 
 ## Suggested order
 
-1. **Optional Apple semantics**: inline `x-translation`, `x-roman` and `x-bg`
-   tracks are separated from the main line text, and `iTunesMetadata` sidecar
-   translations/transliterations are linked by `itunes:key` behind
-   `TtmlParseOptions(appleExtensions = true)`. Remaining Apple work:
-   `itunes:timing` and `itunes:song-part`.
-2. **Release engineering**: GitHub repository, Linux CI, Maven Central and
+1. **Release engineering**: GitHub repository, Linux CI, Maven Central and
    published Dokka docs.
-3. **LRC tolerance**: decide whether whitespace inside tags and 3-digit seconds
+2. **LRC tolerance**: decide whether whitespace inside tags and 3-digit seconds
    are worth supporting. They are de facto variants, not part of the written
    standard.

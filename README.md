@@ -89,8 +89,9 @@ val word = ttml.spanAt(playerPositionMs)
   stays in the line.
 - In the same opt-in mode, `iTunesMetadata` translations and transliterations
   are parsed and exposed through `TtmlDocument.translations` and
-  `transliterations`, keyed by `line.id` (the `itunes:key`). `itunes:timing` and
-  `itunes:song-part` are not interpreted.
+  `transliterations`, keyed by `line.id` (the `itunes:key`). `itunes:timing` is
+  exposed as `TtmlDocument.timingMode`, and `itunes:song-part` is inherited into
+  `line.songPart`.
 - Malformed XML or a missing `tt` root throws `TtmlParseException`.
 
 ## Prior art

@@ -14,23 +14,28 @@ internal fun parseTtml(text: String, options: TtmlParseOptions): TtmlDocument {
     val timing = parseTtmlTiming(root)
     val context = ParseContext(options.appleExtensions, TtmlTimingResolver(root, timing))
     val drafts = ArrayList<LineDraft>()
-    root.collectContainerLines(language, false, context, drafts)
+    root.collectContainerLines(language, false, null, context, drafts)
     val sidecar = if (options.appleExtensions) parseAppleSidecar(root) else AppleSidecar(emptyMap(), emptyMap())
 
     return TtmlDocument(
         document = TimedTextDocument(resolveLines(drafts)),
         language = language,
         source = text,
-        rootAttributes = root.sourceAttributes(excludeLanguage = true),
+        rootAttributes = root.sourceAttributes(
+            excludeLanguage = true,
+            excludeApple = options.appleExtensions,
+        ),
         metadata = parseMetadata(root),
         translations = sidecar.translations,
         transliterations = sidecar.transliterations,
+        timingMode = if (options.appleExtensions) root.itunesAttribute(ATTRIBUTE_ITUNES_TIMING) else null,
     )
 }
 
 private fun XmlElement.collectContainerLines(
     inheritedLanguage: String?,
     inheritedSpacePreserve: Boolean,
+    inheritedSongPart: String?,
     context: ParseContext,
     output: MutableList<LineDraft>,
 ) {
@@ -39,12 +44,19 @@ private fun XmlElement.collectContainerLines(
         val endMs = context.resolver.endOf(child)
         val language = child.xmlLanguage() ?: inheritedLanguage
         val preserve = child.xmlSpacePreserve() ?: inheritedSpacePreserve
+        val songPart = child.songPart(context) ?: inheritedSongPart
         if (child.localName == ELEMENT_P) {
-            output += child.buildLine(beginMs, endMs, language, preserve, context)
+            output += child.buildLine(beginMs, endMs, language, preserve, songPart, context)
         } else {
-            child.collectContainerLines(language, preserve, context, output)
+            child.collectContainerLines(language, preserve, songPart, context, output)
         }
     }
+}
+
+private fun XmlElement.songPart(context: ParseContext): String? {
+    if (!context.appleExtensions) return null
+    return itunesAttribute(ATTRIBUTE_ITUNES_SONG_PART)
+        ?: itunesAttribute(ATTRIBUTE_ITUNES_SONG_PART_CAMEL)
 }
 
 private fun XmlElement.buildLine(
@@ -52,6 +64,7 @@ private fun XmlElement.buildLine(
     endMs: Long?,
     language: String?,
     spacePreserve: Boolean,
+    songPart: String?,
     context: ParseContext,
 ): LineDraft {
     val text = StringBuilder()
@@ -76,7 +89,12 @@ private fun XmlElement.buildLine(
         role = role,
         agentId = agentId,
         id = itunesAttribute(ATTRIBUTE_ITUNES_KEY) ?: xmlId(),
-        attributes = sourceAttributes(excludeLanguage = true, excludeIdentifiers = true),
+        songPart = songPart,
+        attributes = sourceAttributes(
+            excludeLanguage = true,
+            excludeIdentifiers = true,
+            excludeApple = context.appleExtensions,
+        ),
     )
 }
 
@@ -176,6 +194,7 @@ private fun resolveLines(drafts: List<LineDraft>): List<TimedTextLine> {
             role = draft.role,
             agentId = draft.agentId,
             id = draft.id,
+            songPart = draft.songPart,
         )
     }
 }
@@ -183,12 +202,14 @@ private fun resolveLines(drafts: List<LineDraft>): List<TimedTextLine> {
 private fun XmlElement.sourceAttributes(
     excludeLanguage: Boolean,
     excludeIdentifiers: Boolean = false,
+    excludeApple: Boolean = false,
 ): Map<String, String> =
     attributes.filterNot { attribute ->
         attribute.localName in TIMING_ATTRIBUTES ||
             attribute.isTtmlMetadataAttribute() ||
             (excludeLanguage && attribute.isXmlLanguage()) ||
-            (excludeIdentifiers && attribute.isIdentifierAttribute())
+            (excludeIdentifiers && attribute.isIdentifierAttribute()) ||
+            (excludeApple && attribute.isAppleModeledAttribute())
     }.associate { it.qualifiedName to it.value }
 
 private class LineDraft(
@@ -200,6 +221,7 @@ private class LineDraft(
     val role: String?,
     val agentId: String?,
     val id: String?,
+    val songPart: String?,
     val attributes: Map<String, String>,
 )
 
@@ -216,3 +238,6 @@ private const val ATTRIBUTE_DUR = "dur"
 private const val ATTRIBUTE_ROLE = "role"
 private const val ATTRIBUTE_AGENT = "agent"
 private const val ATTRIBUTE_ITUNES_KEY = "key"
+private const val ATTRIBUTE_ITUNES_TIMING = "timing"
+private const val ATTRIBUTE_ITUNES_SONG_PART = "song-part"
+private const val ATTRIBUTE_ITUNES_SONG_PART_CAMEL = "songPart"

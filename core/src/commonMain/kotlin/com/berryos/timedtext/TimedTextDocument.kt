@@ -55,6 +55,9 @@ public data class TimedTextDocument(
  * present. Other formats leave them null.
  *
  * [id] is the source identifier, such as a TTML `xml:id` or `itunes:key`.
+ *
+ * [songPart] carries the Apple `itunes:song-part` value when present. Other
+ * formats leave it null.
  */
 public data class TimedTextLine(
     public val beginMs: Long,
@@ -66,6 +69,7 @@ public data class TimedTextLine(
     public val role: String? = null,
     public val agentId: String? = null,
     public val id: String? = null,
+    public val songPart: String? = null,
 ) {
     /**
      * Returns the last span whose [TimedTextSpan.beginMs] is at or before [timeMs],

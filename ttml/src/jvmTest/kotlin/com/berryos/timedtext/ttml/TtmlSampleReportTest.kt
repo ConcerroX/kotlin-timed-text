@@ -28,6 +28,8 @@ class TtmlSampleReportTest {
         var translationTracks = 0
         var transliterationTracks = 0
         var linesWithId = 0
+        var documentsWithTimingMode = 0
+        var linesWithSongPart = 0
         var maxSourceLength = 0L
         val failures = mutableListOf<String>()
         val roleExamples = mutableListOf<String>()
@@ -70,6 +72,8 @@ class TtmlSampleReportTest {
                 transliterationTracks += apple.transliterations.values.sumOf { it.size }
             }
             linesWithId += apple.lines.count { it.id != null }
+            if (apple.timingMode != null) documentsWithTimingMode++
+            linesWithSongPart += apple.lines.count { it.songPart != null }
         }
 
         val report = buildString {
@@ -87,6 +91,7 @@ class TtmlSampleReportTest {
             appendLine("lines with a source id: $linesWithId")
             appendLine("documents with sidecar translations: $documentsWithTranslations, tracks: $translationTracks")
             appendLine("documents with sidecar transliterations: $documentsWithTransliterations, tracks: $transliterationTracks")
+            appendLine("documents with itunes:timing: $documentsWithTimingMode, lines with itunes:song-part: $linesWithSongPart")
             appendLine("largest source: $maxSourceLength chars")
             if (failures.isNotEmpty()) {
                 appendLine()

@@ -524,6 +524,32 @@ class TtmlParserTest {
     }
 
     @Test
+    fun parsesAppleTimingAndSongPartWhenEnabled() {
+        val source = """
+            <tt xmlns="$TTML_NAMESPACE" xmlns:itunes="$ITUNES_NAMESPACE" itunes:timing="Word">
+              <body>
+                <div itunes:song-part="Chorus">
+                  <p begin="0s" end="1s">Line</p>
+                </div>
+                <div itunes:songPart="Verse">
+                  <p begin="1s" end="2s">Next</p>
+                </div>
+              </body>
+            </tt>
+        """.trimIndent()
+
+        val plain = TtmlDocument.parse(source)
+        assertNull(plain.timingMode)
+        assertTrue(plain.lines.all { it.songPart == null })
+        assertEquals("Word", plain.rootAttributes["itunes:timing"])
+
+        val apple = TtmlDocument.parse(source, TtmlParseOptions(appleExtensions = true))
+        assertEquals("Word", apple.timingMode)
+        assertEquals(listOf("Chorus", "Verse"), apple.lines.map { it.songPart })
+        assertFalse("itunes:timing" in apple.rootAttributes)
+    }
+
+    @Test
     fun rejectsNonTtmlRoot() {
         assertFailsWith<TtmlParseException> { TtmlDocument.parse("<foo/>") }
     }

@@ -36,6 +36,11 @@ public data class TtmlDocument(
      * Empty unless [TtmlParseOptions.appleExtensions] is enabled.
      */
     public val transliterations: Map<String, List<TtmlTextTrack>> = emptyMap(),
+    /**
+     * Apple `itunes:timing` value (`Word` or `Line`), when
+     * [TtmlParseOptions.appleExtensions] is enabled.
+     */
+    public val timingMode: String? = null,
 ) {
     /** Timed lines, sorted by [TimedTextLine.beginMs]. */
     public val lines: List<TimedTextLine> get() = document.lines
